@@ -46,7 +46,7 @@ Seed TTS: plain text; commas, full stops and line breaks carry the pace.
 
 For every model:
 - Write how a line is said, not what it means.
-- Spell names and numbers as they are spoken ("twenty-four", "Moss-well").
+- Write numbers as words ("twenty-four"). Write every name, including Latin and foreign names, in its real spelling, never as a made-up "sound-spelling": the script's words become the take's own subtitles and are copied into later prompts. If a take says a name wrong, see "When it comes out wrong".
 - Social voice-over: about 2.5 words a second; the first line lands in the first 2 seconds.
 - Game lines (barks): short, 3 to 6 variants per action, the same voice and tags, one file each.
 
@@ -97,7 +97,7 @@ IF IT COMES OUT WRONG
 | Flat, robotic delivery | A delivery tag on every line; shorter sentences; ElevenLabs v3 for a wider emotional range |
 | Wrong emotion | Put the tag right before the words; one emotion per line |
 | A tag is read aloud | The model's brackets: ElevenLabs `[ ]`; MiniMax `( )` and only its sound list; Seed TTS none |
-| A name is mispronounced | Spell it as spoken, with hyphens |
+| A name is mispronounced | Keep the real spelling in the script; never write a made-up "sound-spelling" (it ends up in the take's own subtitles, in later prompts and in the user's files). Try another take or another voice model, and listen; if the name is still wrong, ask the user what to do |
 | Rushed | `[pause]` or `[slowly]`; split the line; fewer words |
 | The voice changes between lines | One voice name per speaker, the same model for the whole script |
 | Music too busy under a voice | Instrumental on; "sparse", fewer instruments; "sits under a voice" |
