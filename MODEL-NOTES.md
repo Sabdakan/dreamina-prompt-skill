@@ -130,6 +130,11 @@ Read on a paid "Advanced" account's screen, every model and mode opened without 
 - **Prices read on 29.11:**
   - Motion Studio, 3:4, 17 s: Lite about 49 credits (list 81), Pro about 470 (list 780), so Pro costs about ten times as much.
   - A Lite run of 17 s took 6 min 53 s and used about 54 credits.
+- **AI Video, Seedance 2.5, Omni reference (seen 29.11):**
+  - The box's "Upload references" opens the computer's file window only; there is no "Select from Assets" here, unlike Motion Studio's Your media. Saved Elements still come in with the @ button.
+  - Unlimited at 720P costs 0 credits for 21 s, at 3:4 (list 777).
+  - At busy hours a free job waits in a queue ("High demand").
+- **A character picture that faces one way walks that way:** in Motion Studio it only slides, so a left-facing picture told to enter from the left goes backwards. Make the path follow the way the head points.
 - **Seedream 5.5 on AI Image (29.11):**
   - With Unlimited on, only one generation runs at a time; a second send is refused until the first ends. At busy hours a free job can wait in the queue for over 10 minutes ("High demand"), and nothing else free can start meanwhile.
   - Paid, 1:1: 1.5K costs 6 credits (list 8), 2K costs 9 (list 13).
