@@ -64,6 +64,8 @@ When the user has chosen Way 2 as their default (PROJECT-NOTES.md says so), the 
 - **Nano Banana Pro is in the CLI** as `gemini_3_image_pro` (`dreamina-canvas model find "Nano Banana Pro"`). It has two modes: t2i, and i2i with 1 to 6 picture references. Ratios 1:1, 3:4, 4:3, 16:9, 9:16, 2:3, 3:2, 21:9; 1K, 2K or 4K; up to 4 pictures a run.
 - **Cut-outs (background removal):** `dreamina-canvas node cutout image` submits at once, with no `--run` (see its `--help`). Pair it with `resource download` to get a transparent picture into a folder.
 - Other post-edits: `node upscale`, and `node interpolate` for videos.
+- **Local files into a Seedance run:** AI Video's web page uploads only through the system file window. The CLI gets round that. `resource upload --file <path> --project-id <canvas>` takes pictures and audio. Then `node create video --mode m2v --model seedance_2.5` takes the `--ref res:<id>` list (up to 30 images, 10 videos and 10 audio), with `{{res:<id>}}` in the prompt where each one belongs. The user (or the page) switches Unlimited on and presses Generate on the card.
+- **"Unusual activity detected. Try again later."** (seen 29.11): Dreamina's anti-bot check can refuse a Generate press after a long run of automated steps. Do not try to get round it; leave the press to the user.
 - **Motion Studio is still not in the CLI.** Pictures made through the CLI reach it from the web page: Motion Studio, Your media, then Upload from device (the downloaded files).
 
 ## Rules
