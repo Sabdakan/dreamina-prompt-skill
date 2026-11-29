@@ -65,7 +65,14 @@ When the user has chosen Way 2 as their default (PROJECT-NOTES.md says so), the 
 - **Cut-outs (background removal):** `dreamina-canvas node cutout image` submits at once, with no `--run` (see its `--help`). Pair it with `resource download` to get a transparent picture into a folder.
 - Other post-edits: `node upscale`, and `node interpolate` for videos.
 - **Local files into a Seedance run:** AI Video's web page uploads only through the system file window. The CLI gets round that. `resource upload --file <path> --project-id <canvas>` takes pictures and audio. Then `node create video --mode m2v --model seedance_2.5` takes the `--ref res:<id>` list (up to 30 images, 10 videos and 10 audio), with `{{res:<id>}}` in the prompt where each one belongs. The user (or the page) switches Unlimited on and presses Generate on the card.
-- **"Unusual activity detected. Try again later."** (seen 29.11): Dreamina's anti-bot check can refuse a Generate press after a long run of automated steps. Do not try to get round it; leave the press to the user.
+- **A long video through the CLI (more than one 30 s generation):**
+  1. **The voice first:** `node create audio` (ElevenLabs v3 or v4, MiniMax Speech, Seed TTS) or an uploaded file. Its line timings set every segment.
+  2. **The assets:** `resource upload` for approved pictures (backgrounds, characters, icons) and audio. Pictures still to be made: `node create image`.
+  3. **Segments:** one Seedance 2.5 `m2v` card per 20-30 s. Each card carries the same references, its own slice of the script timed to the voice, and the previous segment (`--ref node:<previous video node>`) so the look and the character carry over.
+  4. **Join:** `node create timeline --clip node_seg1 --clip node_seg2 … --audio-clip <music>,kind=resource,start=0,volume=0.3`. Options: trim, speed, volume, muted.
+  5. **Free runs:** Unlimited exists only on the web page. Each card is one Generate press with Unlimited switched on there, spaced out, not a fast run of clicks. Paid runs: `node run` / `--run` with `--credit-ceiling` after the user approves the price; no clicks are needed.
+- **Music is not in the CLI** (1.4.0: the audio models are voices only). Make it in AI Audio > AI Music on the web, or bring a licensed track, then lay it in the timeline under the voice.
+- **"Unusual activity detected. Try again later."** (seen 29.11): Dreamina's anti-bot check can refuse a Generate press after a long run of automated steps; it refused the user's own press too, and cleared by itself after about 5-10 minutes. Do not try to get round it. Fewer, slower page actions avoid it: let the CLI do uploads and cards, and keep the page for the Generate presses only.
 - **Motion Studio is still not in the CLI.** Pictures made through the CLI reach it from the web page: Motion Studio, Your media, then Upload from device (the downloaded files).
 
 ## Rules
