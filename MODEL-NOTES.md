@@ -127,6 +127,13 @@ Read on a paid "Advanced" account's screen, every model and mode opened without 
   - Mention an Element by typing @ and picking it (pasted text does not link).
   - In Motion Studio's box (seen 29.11), the @ button under the box opens the picker; typing "@" in the text does not. A pick replaces whatever was typed since the previous pick, so text between two picks is lost. Put every @ Element first, one after another, then name each one's role ("the first is the background plate, the second is the character") and type the prompt.
   - An attached audio file (Your media > Select from Assets > Audio) shows as a chip above the text and keeps its own title. Shift+Enter makes a new line.
+- **Prices read on 29.11:**
+  - Motion Studio, 3:4, 17 s: Lite about 49 credits (list 81), Pro about 470 (list 780), so Pro costs about ten times as much.
+  - A Lite run of 17 s took 6 min 53 s and used about 54 credits.
+- **Seedream 5.5 on AI Image (29.11):**
+  - With Unlimited on, only one generation runs at a time; a second send is refused until the first ends. At busy hours a free job can wait in the queue for over 10 minutes ("High demand"), and nothing else free can start meanwhile.
+  - Paid, 1:1: 1.5K costs 6 credits (list 8), 2K costs 9 (list 13).
+  - Background: Transparent works, but once it left half-clear blocks at the ends of a thin bar.
 
 ## Where these facts change the instructions
 
