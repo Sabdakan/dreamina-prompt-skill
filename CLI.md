@@ -59,6 +59,13 @@ When the user has chosen Way 2 as their default (PROJECT-NOTES.md says so), the 
 - **Element cards** made with `node create element` (a main picture, extra pictures, a description) stay on that canvas; they do not appear in Assets & Elements. They work as a reference: `--ref node:<element node id>` with `{{node:<id>}}` in the prompt. An account Element needs the user's file upload in Assets & Elements.
 - **A connected card** (`--ref node:<id>`) uses the shown picture of that card. A model may return the reference nearly unchanged when asked for a new view of the same object (MODEL-NOTES.md).
 
+### More seen on 2026-11-29 (CLI 1.4.0)
+
+- **Nano Banana Pro is in the CLI** as `gemini_3_image_pro` (`dreamina-canvas model find "Nano Banana Pro"`). It has two modes: t2i, and i2i with 1 to 6 picture references. Ratios 1:1, 3:4, 4:3, 16:9, 9:16, 2:3, 3:2, 21:9; 1K, 2K or 4K; up to 4 pictures a run.
+- **Cut-outs (background removal):** `dreamina-canvas node cutout image` submits at once, with no `--run` (see its `--help`). Pair it with `resource download` to get a transparent picture into a folder.
+- Other post-edits: `node upscale`, and `node interpolate` for videos.
+- **Motion Studio is still not in the CLI.** Pictures made through the CLI reach it from the web page: Motion Studio, Your media, then Upload from device (the downloaded files).
+
 ## Rules
 
 - Nothing is deleted (cards, canvases, resources) without the user's word.
