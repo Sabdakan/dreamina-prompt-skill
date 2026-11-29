@@ -125,6 +125,8 @@ Read on a paid "Advanced" account's screen, every model and mode opened without 
   - Quote on-screen words exactly.
   - Name one fixed set when the scene must stay the same.
   - Mention an Element by typing @ and picking it (pasted text does not link).
+  - In Motion Studio's box (seen 29.11), the @ button under the box opens the picker; typing "@" in the text does not. A pick replaces whatever was typed since the previous pick, so text between two picks is lost. Put every @ Element first, one after another, then name each one's role ("the first is the background plate, the second is the character") and type the prompt.
+  - An attached audio file (Your media > Select from Assets > Audio) shows as a chip above the text and keeps its own title. Shift+Enter makes a new line.
 
 ## Where these facts change the instructions
 
