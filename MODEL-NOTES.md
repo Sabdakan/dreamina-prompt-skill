@@ -134,6 +134,8 @@ Read on a paid "Advanced" account's screen, every model and mode opened without 
   - The box's "Upload references" opens the computer's file window only; there is no "Select from Assets" here, unlike Motion Studio's Your media. Saved Elements still come in with the @ button.
   - Unlimited at 720P costs 0 credits for 21 s, at 3:4 (list 777).
   - At busy hours a free job waits in a queue ("High demand").
+- **Uploading to AI Video from a script:** the Reference button opens the system's file window through the browser's file-picker interface, and there is no file field in the page. An assistant driving the browser cannot fill it; the user picks the files.
+- **Typing after an @ pick (AI Video and Motion Studio):** text typed at once after a pick can vanish. Click into the text, wait about a second, then type; read the box back before sending.
 - **A character picture that faces one way walks that way:** in Motion Studio it only slides, so a left-facing picture told to enter from the left goes backwards. Make the path follow the way the head points.
 - **Seedream 5.5 on AI Image (29.11):**
   - With Unlimited on, only one generation runs at a time; a second send is refused until the first ends. At busy hours a free job can wait in the queue for over 10 minutes ("High demand"), and nothing else free can start meanwhile.
