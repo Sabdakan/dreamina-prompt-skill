@@ -141,6 +141,17 @@ Read on a paid "Advanced" account's screen, every model and mode opened without 
   - With Unlimited on, only one generation runs at a time; a second send is refused until the first ends. At busy hours a free job can wait in the queue for over 10 minutes ("High demand"), and nothing else free can start meanwhile.
   - Paid, 1:1: 1.5K costs 6 credits (list 8), 2K costs 9 (list 13).
   - Background: Transparent works, but once it left half-clear blocks at the ends of a thin bar.
+- **Seen on 30.11:**
+  - **Seedream 5.5 with Unlimited:**
+    - It allows at most **3 pictures a run**. At 4 the switch greys out ("You can generate up to 3 images per prompt with unlimited generations on this model").
+    - 1.5K and 2K are Unlimited; 3K costs credits.
+    - "Draw text on image" (the T button) only types a pair of quotes into the box.
+    - Title lettering came out spelled right in 6 of 6 pictures, with real transparency (RGBA PNG). Each run took about 30 s.
+  - **Voiceover, ElevenLabs v4:** an 18 s take costs **8 credits** (the card's Details).
+    - The generate page shows no Download button on an audio card.
+    - Dreamina keeps an SRT of every take, with line start and end times. Those times are the beat times for a video timed to the voice.
+  - **Custom voices** made with Create voice appear under My voices (and Favorites if starred) on the web. They are not in the CLI's `voice list`.
+  - **A Generate press on a fresh CLI video card went through** on the canvas with Unlimited on (Seedance 2.5, 720P, 21 s: 0 credits, list 609 with eleven references). The "Unusual activity" refusal of 29.11 is not every time.
 
 ## Where these facts change the instructions
 
