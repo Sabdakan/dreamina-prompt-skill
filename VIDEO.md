@@ -143,6 +143,9 @@ One subject action, one camera move, one place. Two events or two places are two
 - Trailer beats: wide opener -> medium development -> moving shot for escalation -> close payoff.
 - Name transitions: match cut, whip pan, cut to black on a sound. Plant a detail early and return to it at the end.
 - End card: a locked last 3-4 s, gentle push-in, clean space for the logo (added in an editor).
+- **Graphics need an out-time as well as an in-time** (seen 2026-11-29). A 21 s explainer whose beats said only when each icon came in kept every icon on screen to the end, though one line said they "leave cleanly". In each beat, say when each graphic comes in (on the words that name it) and when it leaves (at the end of its line), and add one rule: "only the icons of the line being spoken are on screen; nothing stays from one fact to the next".
+- **Time beats to the voice-over's real pauses**, not guesses: `ffmpeg -i voice.mp3 -af silencedetect=noise=-38dB:d=0.12 -f null -` lists every pause, and so where each line and phrase starts and ends.
+- **Music on its own track.** When music is added later, the clip's SOUND line says "no music"; the clip is then the version without music, and a timeline adds the music for the version with it (CLI.md), with no second generation.
 
 ## References
 
