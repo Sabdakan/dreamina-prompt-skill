@@ -104,7 +104,7 @@ IF IT COMES OUT WRONG
 
 [IMAGE.md](IMAGE.md) · [VIDEO.md](VIDEO.md) · [AUDIO.md](AUDIO.md) · [SERIES.md](SERIES.md) · [REELS.md](REELS.md) · [FEEDBACK.md](FEEDBACK.md) · [STYLE-BRIDGE.md](STYLE-BRIDGE.md) · [FORMATS.md](FORMATS.md) · [CLI.md](CLI.md) · [MODEL-NOTES.md](MODEL-NOTES.md) · [EXAMPLES.md](EXAMPLES.md)
 
-`scripts/look_up.py` (styles, palettes, fonts from the ui-ux-pro-max skill, installed beside this one) · `scripts/expand_series.py` (one frame + many subjects -> a prompt sheet) · `scripts/catalog.py` (Dreamina's live models and voices, read-only, needs the CLI) · `scripts/reel.py` with `reel.example.json` (a fact reel's assembly: the voice placed on the clip's clock, subtitles in many languages, music, the finals; needs numpy and ffmpeg). Run them as `python "<skill folder>/scripts/<name>.py" ...`.
+`scripts/look_up.py` (styles, palettes, fonts from the ui-ux-pro-max skill, installed beside this one) · `scripts/expand_series.py` (one frame + many subjects -> a prompt sheet) · `scripts/catalog.py` (Dreamina's live models and voices, read-only, needs the CLI) · `scripts/reel.py` with `reel.example.json` (a fact reel's assembly: the beat seconds from your voice take, your take laid in whole over the silent clip, subtitles in many languages, music, the finals; needs numpy and ffmpeg). Run them as `python "<skill folder>/scripts/<name>.py" ...`.
 
 [MANUAL.md](MANUAL.md) is the user's guide to this skill. Read it only when the user asks how to use the skill; keep it true when the skill changes.
 

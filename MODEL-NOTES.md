@@ -154,6 +154,9 @@ Read on a paid "Advanced" account's screen, every model and mode opened without 
   - **Seedance 2.5's clips are 24 fps** (505 frames in 21.06 s), stored on a 60 fps grid, so ffprobe shows `r_frame_rate=60/1`, an `avg_frame_rate` of about 24, and frames 50 and 33 ms apart. Deliver at an even 24 (`fps=24`), not 30 or 60.
   - **A finished local video goes onto a canvas** as its own card: `resource upload --file <mp4>`, then `node create video --import-kind local_upload --resource-id <id> --title "<name>"`. It costs nothing, and the card's Download gives the file back on any device.
   - **A Generate press on a fresh CLI video card went through** on the canvas with Unlimited on (Seedance 2.5, 720P, 21 s: 0 credits, list 609 with eleven references). The "Unusual activity" refusal of 29.11 is not every time.
+  - **Seedance 2.5 (m2v) re-speaks a voice file and stretches it to fill the clip**, measured by matching the clip's sound against the take phrase by phrase. An 18.16 s take in a 21 s clip: its copy spoke over all 21.06 s, 17% slower, one sound drawn out ("S-so big" at 14-15 s), though the prompt said "from 0 to 18.2 s, at its own speed". The same take padded with silence to exactly 21.0 s: still 8% slower, and the closing title waited for that voice (1.8 s late). In both, the icons came on the prompt's seconds within about 0.5 s.
+  - **With no voice file and "no voice and no speech of any kind"** (the same 21 s card), the clip was silent but for a breeze, and every fact's icons came on the prompt's seconds within about 0.5 s; the original take laid over it in one piece matched. The opening title came 2.5 s late, behind a walk-in that took longer than its beat.
+  - **The canvas price check can hang:** a freshly saved card showed "Checking price and access" with Generate greyed out; reloading the page and selecting the card again showed Unlimited on and 0.
 
 ## Where these facts change the instructions
 
