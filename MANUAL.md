@@ -153,9 +153,9 @@ For a new project or a new look, this order saves the most generations:
 
 Ask: "a fact reel about <subject>: <three facts>, <length>, <vertical ratio>, my character is <Element>". The skill follows [REELS.md](REELS.md):
 
-1. **The script and the voice.** Real spellings for every name. Make the voice in AI Audio and bring the take's file back. This take is the clock of the whole reel.
-2. **The beats.** `scripts/reel.py beats` turns the take's phrase times into the seconds of the prompt's beats.
-3. **The assets.** A background plate, your character, one cut-paper icon per fact, and the titles as pictures (the letters come out exact that way). Approve each one, save it as an Element, and keep its file.
+1. **The script and the voice.** Real spellings for every name, and `[long pause]` after every line. Make the voice in AI Audio and bring the take's file back. This take is the clock of the whole reel.
+2. **The gaps and the beats.** `scripts/reel.py space` makes the silence between lines exactly 1.5 s, and `reel.py beats` turns the take's phrase times into the seconds of the prompt's beats.
+3. **The assets.** A background plate, your character, one cut-paper icon per fact, a blank title strip (kept as an Element, with no words, so every reel can reuse it), and each title as an edit of that strip (the letters come out exact that way). Approve each one, save it as an Element, and keep its file.
 4. **The clip.** One Seedance card with the pictures and **no voice file**, pressed with Unlimited on. Seedance re-speaks a voice it is given, slower, stretches it to fill the clip and draws sounds out ("S-so big"), so the clip stays silent and its beats carry your take's seconds.
 5. **Check it.** `reel.py preview` lays your take and the subtitles over the clip and makes a sheet of frames: each icon should be on screen with its words. Change one beat per new run.
 6. **The finals** on your computer, with `scripts/reel.py` (Python with numpy, and ffmpeg): your take laid in whole, never cut or moved, the subtitles for each language, and the music.

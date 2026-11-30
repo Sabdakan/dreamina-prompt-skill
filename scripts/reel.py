@@ -9,6 +9,8 @@ that file. Needs Python 3.10+, numpy, and ffmpeg + ffprobe on the PATH.
 
 Before the clip:
   python reel.py pauses  <audio>                the speech spans of a take (where each phrase starts and ends)
+  python reel.py space   <settings.json> [gap]  evens the pause between lines to gap seconds (default 1.5): a spaced
+                                                copy of the take becomes the take, the phrase times follow it
   python reel.py beats   <settings.json>        the beat seconds and the SOUND line for the Seedance prompt
 After the clip:
   python reel.py preview <settings.json> [lang] your take in whole + subtitles over the clip, and a sheet of frames:
@@ -170,6 +172,66 @@ def cmd_pauses(audio: str) -> None:
         print(f"speech {t:6.2f} - {total:6.2f}")
     print("Join these spans into phrases at the longer pauses, and cut each phrase a few hundredths of a second into "
           "the pause on both sides, so its breath and tail stay.")
+
+
+def cmd_space(settings_path: str, gap: float) -> None:
+    """Even the pauses between lines to `gap` seconds: a spaced copy of the take becomes the take."""
+    import numpy as np
+    cfg, base = load_settings(settings_path)
+    validate(cfg, need_clip=False)
+    if not 0.3 <= gap <= 3.0:
+        fail(f"a gap of {gap} s is not a pause between lines: use 1 to 2 s (1.5 is the default)")
+    if not 1.0 <= gap <= 2.0:
+        print(f"note: {gap} s is outside the usual 1-2 s")
+    phrases = cfg["phrases"]
+    groups = (cfg.get("subtitles") or {}).get("groups") or [[i] for i in range(len(phrases))]
+    if sorted(i for g in groups for i in g) != list(range(len(phrases))) or any(
+            g != list(range(g[0], g[-1] + 1)) for g in groups) or any(a[-1] >= b[0] for a, b in zip(groups, groups[1:])):
+        fail('"subtitles.groups" must list every phrase once, in order, each line a run of phrases: the gaps go '
+             "between lines")
+    take = base / cfg["take"]
+    src = decode(take, VOICE_SR)
+    fade = int(0.010 * VOICE_SR)
+    ramp = np.linspace(0.0, 1.0, fade, dtype=np.float32)
+    parts, new_starts, t = [], [], 0.0
+    first_a = phrases[groups[0][0]]["take"][0]
+    lead = src[: int(first_a * VOICE_SR)]  # the take's own silence before its first word stays
+    parts.append(lead)
+    t = len(lead) / VOICE_SR
+    for k, g in enumerate(groups):
+        a, b = phrases[g[0]]["take"][0], phrases[g[-1]]["take"][1]
+        block = src[int(a * VOICE_SR): int(b * VOICE_SR)].copy()
+        block[:fade] *= ramp
+        block[-fade:] *= ramp[::-1]
+        for i in g:
+            pa, pb = phrases[i]["take"]
+            new_starts.append((round(t + pa - a, 3), round(t + pb - a, 3)))
+        parts.append(block)
+        t += len(block) / VOICE_SR
+        if k < len(groups) - 1:
+            old = phrases[groups[k + 1][0]]["take"][0] - b
+            print(f"line {k + 1} -> {k + 2}: the pause was {old:.2f} s, now {gap:.2f} s")
+            parts.append(np.zeros(int(round(gap * VOICE_SR)), dtype=np.float32))
+            t += round(gap * VOICE_SR) / VOICE_SR
+    tail = src[int(phrases[groups[-1][-1]]["take"][1] * VOICE_SR):]
+    parts.append(tail[: int(0.5 * VOICE_SR)])  # at most half a second of the take's own end
+    stem = Path(cfg["take"]).stem
+    stem = stem[: -len("-spaced")] if stem.endswith("-spaced") else stem
+    out = out_dir(cfg, base) / f"{stem}-spaced.wav"  # spacing a spaced take again overwrites it with the same result
+    write_wav(out, np.concatenate(parts))
+    cfg.setdefault("take_unspaced", cfg["take"])
+    cfg["take"] = str(out.relative_to(base)) if out.is_relative_to(base) else str(out)
+    for ph, (a, b) in zip(phrases, new_starts):
+        ph["take"] = [a, b]
+    speech_end = new_starts[-1][1]
+    print(f"the spaced take: {duration(out):.2f} s, its last word at {speech_end:.2f} s; a "
+          f"{math.ceil(speech_end + 2.0)} s clip fits it")
+    if math.ceil(speech_end + 2.0) > 30:
+        print("note: that is longer than Seedance makes (30 s): use shorter gaps or fewer lines, or split the reel")
+    cfg["clip_seconds"] = math.ceil(speech_end + 2.0)
+    save_settings(settings_path, cfg)
+    print('"take" now points to the spaced take, "phrases" and "clip_seconds" follow it, and "take_unspaced" keeps '
+          "the original. Next: beats.")
 
 
 def cmd_beats(settings_path: str) -> None:
@@ -529,11 +591,18 @@ def main() -> None:
     cmd, arg, rest = argv[0], argv[1], argv[2:]
     if write and cmd != "find":
         fail("--write belongs to find only")
-    most = {"pauses": 0, "beats": 0, "preview": 1, "voice": 0, "place": 0, "srt": 0, "sheet": 1, "find": 0, "sync": 0}
+    most = {"pauses": 0, "space": 1, "beats": 0, "preview": 1, "voice": 0, "place": 0, "srt": 0, "sheet": 1, "find": 0,
+            "sync": 0}
     if cmd in most and len(rest) > most[cmd]:
         fail(f"{cmd} does not take {' '.join(rest)}" + (" (one language at a time)" if cmd == "preview" else ""))
     if cmd == "pauses":
         cmd_pauses(arg)
+    elif cmd == "space":
+        try:
+            gap = float(rest[0]) if rest else 1.5
+        except ValueError:
+            fail(f"space takes a gap in seconds, like 1.5, not {rest[0]}")
+        cmd_space(arg, gap)
     elif cmd == "beats":
         cmd_beats(arg)
     elif cmd == "preview":

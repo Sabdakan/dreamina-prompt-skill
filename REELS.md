@@ -1,6 +1,6 @@
 # Fact reels: a short explainer with timed icons, titles, a voice and subtitles
 
-A recipe for a 15-30 s vertical reel (3:4 or 9:16): a character on a drawn background, a narrator with three facts, an icon for each fact that comes in on its words and leaves when the line ends, a title at the start and the end, calm music, and subtitles in many languages. It was worked out over seven rounds; every rule below fixed a fault seen in one of them.
+A recipe for a 15-30 s vertical reel (3:4 or 9:16): a character on a drawn background, a narrator with three facts, an icon for each fact that comes in on its words and leaves when the line ends, a title at the start and the end, calm music, and subtitles in many languages. It was worked out over seven rounds and the reviews after them; every rule below fixed a fault seen in one of them.
 
 **What does what.** Dreamina makes the voice, the pictures and the moving clip. `scripts/reel.py` on your own computer turns your voice take into the prompt's beat seconds, lays the take over the clip, writes the subtitles and builds the finals. Read [VIDEO.md](VIDEO.md), [AUDIO.md](AUDIO.md) and [IMAGE.md](IMAGE.md) for the general rules; this page is the order and the cards.
 
@@ -17,8 +17,8 @@ Why no voice file: Seedance does not keep a voice it is given; it speaks it agai
 ```mermaid
 flowchart TD
   S["1 Script<br/>real spellings, three facts"] --> V["Voice take<br/>AI Audio, ElevenLabs v4, about 8 credits<br/>the clock of the whole reel"]
-  V --> R["2 reel.py pauses, beats<br/>the phrases' seconds = the beats' seconds"]
-  S --> A["3 Assets, before any motion<br/>plate, character, one icon per fact, titles as pictures<br/>Seedream 5.5, transparent, Unlimited"]
+  V --> R["2 reel.py pauses, space, beats<br/>1.5 s between lines; the phrases' seconds<br/>= the beats' seconds"]
+  S --> A["3 Assets, before any motion<br/>plate, character, one icon per fact,<br/>a blank leaf strip + its titles by edit<br/>Seedream 5.5, transparent, Unlimited"]
   A --> E["Elements in Dreamina<br/>+ keep every PNG file"]
   A --> C["4 Seedance card<br/>CLI: upload the pictures (no voice file)<br/>beats on the take's seconds, a silent clip"]
   R --> C
@@ -33,8 +33,8 @@ flowchart TD
 ## The steps
 
 1. **The script and the voice** (Dreamina AI Audio, a few credits).
-2. **The phrases and the beats** (`reel.py pauses`, `beats`): the take's phrase times, which become the prompt's seconds.
-3. **The assets** (Seedream 5.5, free with Unlimited): a background plate, the character, one icon per fact, the titles. Save each as an Element and keep its file.
+2. **The phrases, the gaps and the beats** (`reel.py pauses`, `space`, `beats`): the take's phrase times, 1.5 s of silence between its lines, and the prompt's seconds from them.
+3. **The assets** (Seedream 5.5, free with Unlimited): a background plate, the character, one icon per fact, a blank title strip, and each title as an edit of that strip. Save each as an Element and keep its file.
 4. **The Seedance card** (Seedance 2.5, free with Unlimited at 720P): the pictures as references, no voice file, the prompt below.
 5. **Check it** (`reel.py preview`): your take and the subtitles over the clip, and a sheet of frames. Fix one beat per run.
 6. **Subtitles** in every language (`reel.py srt`).
@@ -43,17 +43,19 @@ flowchart TD
 ## 1. The script and the voice
 
 - **Write every name in its real spelling** (Latin, foreign, brand): *Apis mellifera*, never a made-up "sound-spelling". The script's words become the take's own subtitles and are copied into later prompts. If a take says a name wrong, try another take or voice model and listen; then ask the person who owns the reel.
-- One sentence a line, a pause ("...") where the viewer needs a beat, numbers in words. Three facts make about 18 s; the end line adds 2 s.
+- One sentence a line, numbers in words. Three facts make about 18 s of speech; the end line adds 2 s.
+- **1-2 s of silence between lines.** End every line with `[long pause]` and start the next on a new line, so the take already breathes; `reel.py space` then makes every gap between lines exactly 1.5 s (step 2). The gap gives each icon time to come in and blow away before the next line, takes up Seedance's half second of timing slack, keeps two subtitle lines from touching, and makes the phrases easy to find. Short pauses inside a line stay as they are.
 - **The voice:** AI Audio > Voiceover > ElevenLabs v4. A delivery tag per line in square brackets (`[warmly]`, `[curious]`, `[softly]`, `[with quiet wonder]`, `[warm smile]`). An 18 s take costs about 8 credits. For a voice of your own, use Voice library > Create voice: upload a clean 10-60 s reading in a voice you have the rights to, then star it, and it shows under Favorites.
 - **Get the file:** the generate page shows no Download button on an audio card. Add the take to a canvas (the canvas's All panel > Audio > "+") and use the card's toolbar Download. Dreamina also keeps an SRT of each take with its line times.
 - **Listen to the take before anything else.** It is the clock and the sound of the final: every later step is timed to it, and nothing later changes it.
 
 ## 2. The phrases and the beats
 
-Copy `scripts/reel.example.json` into your reel's folder as `reel.json` and fill in `name`, `take` and the phrases (the settings table is in step 6).
+Copy `scripts/reel.example.json` into your reel's folder as `reel.json` and fill in `name`, `take`, the phrases and `subtitles.groups` (which phrases make one line; the settings table is in step 6).
 
 - `reel.py pauses take.mp3` lists the take's speech spans between short pauses. Join them into phrases (a sentence, or a part of one that has its own icon) at the longer pauses: start by breaking at pauses of 0.4 s or more, then check the grouping against Dreamina's SRT of the take (step 1), which marks where its lines begin. Cut each phrase a few hundredths of a second into the pause on both sides; the first phrase starts at the take's first word. Each phrase's [start, end] goes in `phrases`, in order, each starting after the one before ends: they time the beats and the subtitles.
-- **The clip's length** (`clip_seconds`): the take's last word plus 2-3 s for the closing title, in whole seconds (Seedance makes 4-30 s). An 18.2 s take makes a 21 s clip.
+- `reel.py space reel.json` evens the silence between lines to 1.5 s (`space reel.json 1` for 1 s): it writes `<take>-spaced.wav`, points `take` at it, moves every phrase to its new time, keeps the original as `take_unspaced`, and sets `clip_seconds`. Lines are the subtitle groups. From here on the spaced take is the take. An 18.2 s take of seven lines with 0.1-0.3 s between them becomes 25.7 s.
+- **The clip's length** (`clip_seconds`): the take's last word plus 2-3 s for the closing title, in whole seconds (Seedance makes 4-30 s); `space` sets it. Over 30 s: 1 s gaps, fewer lines, or two segments.
 - `reel.py beats reel.json` prints each phrase's seconds for the beats (to a tenth of a second, finer than Seedance keeps), the sentence that tells Seedance the voice comes later, and the SOUND line.
 
 ## 3. The assets
@@ -72,13 +74,21 @@ Palette: <six to eight colours, each a name and a #hex>. The cut-out alone, noth
 Avoid: 3D, glossy shine, smooth gradients, a drop shadow, a face, text.
 ```
 
-- **The titles** are pictures made first, so every letter is exact; the clip only moves them. The leaf label (for a nature subject; for a paper look, replace the leaf sentence with "a torn strip of off-white paper with a rough fibrous edge"). Seedream 5.5 · 16:9 for one line, 4:3 for two strips · 2K · Transparent · Unlimited on. All six tries spelled right on the first run.
+- **The titles** are pictures made first, so every letter is exact; the clip only moves them. **Make the strip blank first, once:** the blank leaf strip (for a paper look, replace the leaf sentence with "a torn strip of off-white paper with a rough fibrous edge") is the look you keep and save as an Element; it carries no words, because every reel's words differ. Each title is then an edit of that blank strip with its words. Seedream 5.5 · 16:9 for one line, 4:3 for two strips · 2K · Background: Transparent · Unlimited on.
 
 ```
-A title label for an animated nature explainer, 16:9: the words "<WORDS>" in one line on a torn strip of leaf, centred, tilted about two degrees, the strip filling about 85% of the width. The strip is torn by hand from a fresh green leaf and laid flat like a cut-out in a paper collage: leaf green #6F9F4B, a pale green #CFE6B8 midrib along its length with fine branching veins, ragged torn ends, one edge slightly curled, a thin cream #F4EEDF cut border all round. The words are bold condensed sans-serif capitals in deep ink #222222, printed straight across the leaf, large and evenly spaced, spelled exactly "<WORDS>". Editorial collage look: flat cut-out shapes, halftone-dot shading in a darker green along the lower edge, a light grain, light from the upper left. The label alone, nothing else in the picture. Avoid: 3D, glossy shine, gradients, a drop shadow, extra words or letters, a frame, a background.
+A blank title strip for an animated nature explainer, 16:9: one torn strip of leaf, centred, tilted about two degrees, filling about 85% of the width, with nothing written on it. The strip is torn by hand from a fresh green leaf and laid flat like a cut-out in a paper collage: leaf green #6F9F4B, a pale green #CFE6B8 midrib along its length with fine branching veins, ragged torn ends, one edge slightly curled, a thin cream #F4EEDF cut border all round. Editorial collage look: flat cut-out shapes, halftone-dot shading in a darker green along the lower edge, a light grain, light from the upper left. The strip alone, nothing else in the picture. Avoid: any words, letters, numbers or marks, 3D, glossy shine, gradients, a drop shadow, a frame, a background.
 ```
 
-For two lines: "two torn strips of leaf laid one above the other like cut-outs in a paper collage, slightly offset and tilted about two degrees in opposite directions, together filling about 85% of the width. The upper strip says "<LINE 1>", the lower, longer strip says "<LINE 2>"", and "Each strip is ..." for the leaf sentence.
+For two lines (4:3): "two blank torn strips of leaf laid one above the other like cut-outs in a paper collage, slightly offset and tilted about two degrees in opposite directions, the lower one longer, together filling about 85% of the width", and "Each strip is ..." for the leaf sentence.
+
+Save the blank strip as an Element (type Other, for example `Leaf Strip Blank`); a picture made on a canvas becomes an Element by right-clicking its card > Save to Assets. Each title is an edit of it, with the blank strip as the reference picture (or the Element with @):
+
+```
+Edit <the blank strip>: keep the torn leaf strip exactly as it is: its shape, size, tilt, colours, midrib, veins, torn ends, curled edge, cream cut border and shading. Print the words "<WORDS>" straight across it in bold condensed sans-serif capitals in deep ink #222222, large and evenly spaced, centred on the strip, spelled exactly "<WORDS>". Nothing else changes; the strip alone, nothing else in the picture.
+```
+
+For the two-strip version: "Print "<LINE 1>" across the upper strip and "<LINE 2>" across the lower strip". Check the spelling of every result before it goes into a clip.
 
 - **Save every approved asset as an Element** (Assets & Elements > Add > Select from Assets, so no upload is needed; a name of up to 20 characters; a type; a description of what it is and "use it exactly as it is"). Icons and titles are type Other. Also save one **Style** Element per look (the icons together, the title strips together) with the card's look in words, so a new icon or title matches. **Keep the PNG files as well:** the CLI and `reel.py` work from files; Elements are for @ on the web.
 
@@ -137,7 +147,8 @@ For a paper look instead of leaves, replace THE LEAF EFFECT with: "each icon is 
 |---|---|
 | `name` | The reel's name, used in every file name: letters, digits, spaces, dots, dashes and underscores only. |
 | `take`, `clip`, `music` | The voice take, the clip from Seedance and the music file, relative to `reel.json` (or full paths). Leave out `music` to build without it. |
-| `clip_seconds` | The clip's length in whole seconds: the take's last word plus 2-3 s. The Seedance card asks for it. |
+| `clip_seconds` | The clip's length in whole seconds: the take's last word plus 2-3 s (`space` sets it). The Seedance card asks for it. |
+| `take_unspaced` | Written by `space`: the original take, before the gaps between lines were evened. |
 | `voice` | `"whole"` (the default): your take in one piece. `"placed"` is only for an old clip that carries Seedance's own voice (below). |
 | `voice_offset` | Where your take starts in the clip, in seconds (default 0). Set it after `preview` when every graphic is off by the same amount. |
 | `music_start`, `music_volume` | Where the music starts in its file (s), to skip a weak opening, and its level under the voice (about 0.3). Music shorter than the clip is looped. |
@@ -184,13 +195,15 @@ Unlimited depends on the plan; read the price on the button before every press. 
 | 5 | The same voice file, the take's phrases moved to the clip's voice | A word stretched in the clip's voice ("S-so big" at 14-15 s), and the moved take put the radar icon 1.5 s before its words | The final never uses the clip's sound |
 | 6 | Measured: the clip's voice filled all 21 s, 17% slower than the take, while most icons came on the prompt's seconds. Then the take padded with silence to 21 s as the voice file | Still 8% slower; the closing title waited for that slow voice (1.8 s late) and lost a strip | A voice file only makes a second clock |
 | 7 | No voice file at all; the beats on the take's seconds; the take laid over the silent clip in one piece | Every fact's icons on their words (within about 0.5 s), the closing title whole; only the opening title 2.5 s late, behind the character's walk-in | This recipe: the clip is silent, the take goes in whole; the character stands in place at the start |
+| After 7 | The owner's rules for the next reels | (not a fault) | 1-2 s between lines (`space`, 1.5 s); the title strip kept blank as an Element, each title an edit of it; the silent clip's way (round 7) is the way from now on |
 
 ## Checklist
 
 - [ ] Every name in its real spelling, in the script, the prompts and the subtitles.
+- [ ] 1-2 s between the take's lines (`[long pause]`, then `reel.py space`).
 - [ ] Plate, character, icons and titles made and approved before the clip; each saved as an Element, each file kept.
 - [ ] No voice file in the Seedance card; its SOUND line asks for no voice or speech.
 - [ ] Every graphic has the words and the take's seconds it comes in on, and the moment it leaves; ONE THING AT A TIME is in the prompt.
-- [ ] Titles are pictures; a two-strip title is "one piece"; the character stands in place at the start.
+- [ ] Titles are pictures, made as edits of the blank strip Element; a two-strip title is "one piece"; the character stands in place at the start.
 - [ ] `preview`'s sheet shows each graphic with its words; the final's voice is your take in whole.
 - [ ] Subtitles in the edit, one SRT per language; music under the voice at about 0.3.
