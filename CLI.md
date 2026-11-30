@@ -47,7 +47,7 @@ When the user has chosen Way 2 as their default (PROJECT-NOTES.md says so), the 
 1. Save the card as in Way 1, then get its price: `dreamina-canvas node quote` (see its `--help`). The quote is the list price even on an Unlimited model (the CLI cannot switch Unlimited on); a free run is pressed on Dreamina's own screen (see "Unlimited, the watermark and Elements" below).
 2. **Ask the user**, every time: what will run, the price, and the most credits it may use. Wait for a clear yes. For a batch (a series, several variants), list every item with its price and the total, and ask once for the whole batch; a run that is not on the approved list needs its own yes. A free Unlimited run still gets a one-line notice before it is pressed.
 3. Run with that ceiling: `... --run --credit-ceiling <approved amount> --wait`. The CLI stops if the price is higher. Never run without `--credit-ceiling`: small runs may need no confirmation from Dreamina's server, so the ceiling is the only guard. Never use `--yes` for a run.
-4. Look at the result before calling it done. Download images with `dreamina-canvas resource download <resource id>` into the project's folder; videos and audio are opened on the canvas.
+4. Look at the result before calling it done. Download a result with `dreamina-canvas resource download <resource id> -o <file>` into the project's folder (pictures, and videos too: seen 30.11.2026); `node show --node-id <card>` lists a card's resource ids, newest by `createdAt`.
 5. A result that missed: change one thing (FEEDBACK.md), and ask again before the next run.
 
 ### Unlimited, the watermark and Elements (seen 2026-11-22, CLI 1.4.0)

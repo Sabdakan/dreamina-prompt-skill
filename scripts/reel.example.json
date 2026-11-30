@@ -21,6 +21,7 @@
     "lead": 0.0,
     "tail": 0.1,
     "hold_last_to": 20.0,
+    "_note": "hold_last_to = the clip's length in seconds; skip lists groups (from 0) left out in one language",
     "skip": {"en": []},
     "lines": {
       "en": ["Meet the western honeybee.", "Apis mellifera.",

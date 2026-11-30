@@ -4,6 +4,8 @@ A recipe for a 15-30 s vertical reel (3:4 or 9:16): a character on a drawn backg
 
 **What does what.** Dreamina makes the voice, the pictures and the moving clip. `scripts/reel.py` on your own computer puts the original voice on the clip's clock, writes the subtitles and builds the finals. Read [VIDEO.md](VIDEO.md), [AUDIO.md](AUDIO.md) and [IMAGE.md](IMAGE.md) for the general rules; this page is the order and the cards.
 
+**Needs:** a Dreamina plan (Unlimited makes the pictures and the clip free), Dreamina's CLI `dreamina-canvas` signed in ([CLI.md](CLI.md)), Python 3.10 or newer with numpy (`pip install numpy`), and ffmpeg with ffprobe on the PATH. Below, `reel.py` stands for `python "<skill folder>/scripts/reel.py"`.
+
 ## The steps
 
 1. **The script and the voice** (Dreamina AI Audio, a few credits).
@@ -19,8 +21,8 @@ A recipe for a 15-30 s vertical reel (3:4 or 9:16): a character on a drawn backg
 - **Write every name in its real spelling** (Latin, foreign, brand): *Apis mellifera*, never a made-up "sound-spelling". The script's words become the take's own subtitles and are copied into later prompts. If a take says a name wrong, try another take or voice model and listen; then ask the person who owns the reel.
 - One sentence a line, a pause ("...") where the viewer needs a beat, numbers in words. Three facts make about 18 s; the end line adds 2 s.
 - **The voice:** AI Audio > Voiceover > ElevenLabs v4. A delivery tag per line in square brackets (`[warmly]`, `[curious]`, `[softly]`, `[with quiet wonder]`, `[warm smile]`). An 18 s take costs about 8 credits. For a voice of your own, use Voice library > Create voice: upload a clean 10-60 s reading in a voice you have the rights to, then star it, and it shows under Favorites.
-- **Get the file:** the generate page shows no Download button on an audio card. Add the take to a canvas (the canvas's All panel > Audio > "+"), then use the card's toolbar Download, or `dreamina-canvas resource download <id>`. Dreamina also keeps an SRT of each take with its line times.
-- `python reel.py pauses take.mp3` lists the take's speech spans: these are the phrase cuts for step 5.
+- **Get the file:** the generate page shows no Download button on an audio card. Add the take to a canvas (the canvas's All panel > Audio > "+") and use the card's toolbar Download. Dreamina also keeps an SRT of each take with its line times.
+- `reel.py pauses take.mp3` lists the take's speech spans between short pauses. Join them into phrases (a sentence, or a part of one that has its own icon) at the longer pauses. Cut each phrase a few hundredths of a second into the pause on both sides, so its breath and tail stay. These are the phrase cuts for step 5.
 
 ## 2. The assets
 
@@ -41,7 +43,7 @@ Avoid: 3D, glossy shine, smooth gradients, a drop shadow, a face, text.
 - **The titles** are pictures made first, so every letter is exact; the clip only moves them. The leaf label (for a nature subject; for a paper look, replace the leaf sentence with "a torn strip of off-white paper with a rough fibrous edge"). Seedream 5.5 · 16:9 for one line, 4:3 for two strips · 2K · Transparent · Unlimited on. All six tries spelled right on the first run.
 
 ```
-A title label for an animated nature explainer, 16:9: the words "<WORDS>" in one line on a torn strip of leaf, centred, tilted about two degrees, the strip filling about 85% of the width. The strip is torn by hand from a fresh green leaf and laid flat like a cut-out in a paper collage: sage green #8FA76D, a pale mint #A5D8D4 midrib along its length with fine branching veins, ragged torn ends, one edge slightly curled, a thin bone-white #E0D9DA cut border all round. The words are bold condensed sans-serif capitals in near-black #1B161A, printed straight across the leaf, large and evenly spaced, spelled exactly "<WORDS>". Editorial collage look: flat cut-out shapes, halftone-dot shading in a darker green along the lower edge, a light grain, light from the upper left. The label alone, nothing else in the picture. Avoid: 3D, glossy shine, gradients, a drop shadow, extra words or letters, a frame, a background.
+A title label for an animated nature explainer, 16:9: the words "<WORDS>" in one line on a torn strip of leaf, centred, tilted about two degrees, the strip filling about 85% of the width. The strip is torn by hand from a fresh green leaf and laid flat like a cut-out in a paper collage: leaf green #6F9F4B, a pale green #CFE6B8 midrib along its length with fine branching veins, ragged torn ends, one edge slightly curled, a thin cream #F4EEDF cut border all round. The words are bold condensed sans-serif capitals in deep ink #222222, printed straight across the leaf, large and evenly spaced, spelled exactly "<WORDS>". Editorial collage look: flat cut-out shapes, halftone-dot shading in a darker green along the lower edge, a light grain, light from the upper left. The label alone, nothing else in the picture. Avoid: 3D, glossy shine, gradients, a drop shadow, extra words or letters, a frame, a background.
 ```
 
 For two lines: "two torn strips of leaf laid one above the other like cut-outs in a paper collage, slightly offset and tilted about two degrees in opposite directions, together filling about 85% of the width. The upper strip says "<LINE 1>", the lower, longer strip says "<LINE 2>"", and "Each strip is ..." for the leaf sentence.
@@ -50,7 +52,14 @@ For two lines: "two torn strips of leaf laid one above the other like cut-outs i
 
 ## 3. The Seedance card
 
-Upload each file once (`dreamina-canvas resource upload --file <path>`), then save one card: `node create video --mode m2v --model seedance_2.5 --ratio 3:4 --resolution 720p --duration <s>` with every `--ref res:<id>` (see [CLI.md](CLI.md)). On the canvas, switch Unlimited on, read the price as 0 and press Generate. With Unlimited only one task runs at a time; at busy hours it waits in a queue.
+```
+dreamina-canvas canvas create "<reel name>" --use
+dreamina-canvas resource upload --file <plate.png>          # once per file: plate, character, icons, titles, the voice take
+dreamina-canvas node create video --mode m2v --model seedance_2.5 --ratio 3:4 --resolution 720p --duration <seconds> \
+  --ref res:<id> --ref res:<id> ... --prompt "<the prompt below>" --title "<reel name> v1"
+```
+
+Each upload prints a resource id; the prompt names each one where it is meant (`{{res:<id>}}`). Saving the card costs nothing ([CLI.md](CLI.md)). On the canvas, select the card, switch Unlimited on, read the price as 0 and press Generate. With Unlimited only one task runs at a time; at busy hours it waits in a queue. When it is done, `dreamina-canvas resource download <its resource id> -o clip.mp4` saves the clip (`node show --node-id <card>` lists the id).
 
 **Time the beats loosely, by the words.** Seedance re-speaks the voice at its own pace whatever the prompt says (it ran 0.1 s late at the start and 2.8 s late at the end), and a tight second-by-second plan can make it stretch or double a sound ("S-so big"). Name the words each graphic comes in on, give the seconds as "about", and fix the timing in step 5. The final never uses Seedance's own voice.
 
@@ -70,34 +79,51 @@ THE BEATS, in the voice's order (the seconds are about; the words lead):
 - About <a-b> s ("<fact 1>"): on "<words>", <icon> drifts in ...; when the line ends, a gust carries it away.
 - <one line per fact, the same way>
 - About <c> s to the end ("<end line>", then no voice): the closing title slides in and stays whole to the end; the <character> looks at us.
-SOUND: the voice-over as the only voice, at its own speed: never re-spoken, slowed down or repeated; a quiet ambience, a soft breeze, a light rustle each time an icon or a title comes or goes. No music: music is added later.
+SOUND: the voice-over as the only sound, at its own speed: never re-spoken, slowed down or repeated. No music, no ambience, no sound effects: music is added later.
 Avoid: any letters other than the titles, a title redrawn, misspelled or cut off, a title with only one of its strips, an icon or a title staying after its line, graphics of two facts on screen together, the <character> walking backwards or seen from behind, extra legs, a 3D look, any music.
 ```
+
+The clip's own sound is dropped at the end (the final has only your original voice and the music), so the prompt asks for the voice alone: extra sounds would only make step 5 harder.
 
 For a paper look instead of leaves, replace THE LEAF EFFECT with: "each icon is laid on like a paper cut-out: it slides or pops in with a slight paper wobble and leaves the same way", and drop the small leaves.
 
 ## 4. Check the clip
 
-`python reel.py sheet clip.mp4` makes a sheet of frames half a second apart. Look for: each graphic in only during its line; a two-strip title whole; no letters but the titles; the character head first. One change per new run (it is free on Unlimited, but each run takes minutes). Common faults: an icon that never leaves (its beat lacks a leave time), a title with one strip missing (say "one piece"), an icon early (put it on later words).
+`reel.py sheet clip.mp4` makes a sheet of frames half a second apart. Look for: each graphic in only during its line; a two-strip title whole; no letters but the titles; the character head first. One change per new run (it is free on Unlimited, but each run takes minutes). Common faults: an icon that never leaves (its beat lacks a leave time), a title with one strip missing (say "one piece"), an icon early (put it on later words).
 
 ## 5. The voice on the clip's clock
 
-Copy `scripts/reel.example.json` next to your files and fill it in: the take, the clip, each phrase with its cut in the take (from `reel.py pauses`), the subtitle lines. Then:
+Copy `scripts/reel.example.json` into your reel's folder as `reel.json` and fill it in (the table below). Then:
 
 ```
-python reel.py find  reel.json            # where the clip speaks each phrase; suggests a start for each
-python reel.py find  reel.json --write    # saves the suggestion as "place"
-python reel.py place reel.json            # builds the placed voice track
-python reel.py sync  reel.json            # every window should say "ok" (lag within 0.2 s)
+reel.py find  reel.json            # where the clip speaks each phrase; suggests a start for each
+reel.py find  reel.json --write    # saves the suggestion as "place" (the file is rewritten with 2-space indents)
+reel.py place reel.json            # builds the placed voice track
+reel.py sync  reel.json            # every 3 s window should say "ok" (lag within 0.2 s, match 0.6 or more)
 ```
 
-A phrase marked "weak match" was placed between its confident neighbours: check it by ear or against the clip's pauses (`reel.py pauses clip.mp4`) and edit its number in "place" by hand. Each phrase keeps its own sound and length; only the pauses between phrases change, so the voice stays exactly the take you approved.
+`find` searches each phrase from 1 s before to 6 s after its place in the take. The confident matches that keep the order are anchors; a phrase marked "not an anchor" is placed in a straight line between its anchors. Check those by ear, or against the clip's pauses (`reel.py pauses clip.mp4`), and edit their numbers in "place" by hand. A "CHECK" from `sync` says "off" when a phrase sits at the wrong time, and "weak match" when the clip's own voice there is garbled (listen to that part). Each phrase keeps its own sound and length; only the pauses between phrases change, so the voice stays exactly the take you approved.
+
+| Setting | What it is |
+|---|---|
+| `name` | The reel's name, used in every file name: letters, digits, spaces, dots, dashes and underscores only. |
+| `take`, `clip`, `music` | The voice take, the clip from Seedance and the music file, relative to `reel.json` (or full paths). Leave out `music` to build without it. |
+| `music_start`, `music_volume` | Where the music starts in its file (s), to skip a weak opening, and its level under the voice (about 0.3). Music shorter than the clip is looped. |
+| `out_dir` | Where the placed voice, `subtitles/` and the finals go. |
+| `phrases` | One entry per phrase: its `text` (for your eyes and the printouts) and its `take` span [start, end] in seconds. |
+| `place` | Where each phrase starts in the clip, in the same order. `find --write` fills it; edit by hand after checking. |
+| `subtitles.groups` | Which phrases make one subtitle line, by number, counting from 0: `[[0], [1], [2, 3]]` puts phrases 2 and 3 on one line. |
+| `subtitles.lines` | One list per language, one entry per group, `\n` for a line break. The keys are language codes (`en`, `es`, `zh-Hans`, `ja`, `ko`, ...). |
+| `subtitles.skip` | Groups to leave out in one language, for example `{"en": [5]}` when a title already shows those words in English. |
+| `subtitles.lead`, `tail`, `hold_last_to` | Seconds a line shows before its first phrase and after its last, and the time (s) the last line stays until: usually the clip's length. |
+| `fonts` | A font per language key (the key must match the one in `lines`). The defaults are Windows fonts; on a Mac use, for example, "Helvetica Neue" and "PingFang SC" / "Hiragino Sans" / "Apple SD Gothic Neo". |
+| `subtitle_style` | Optional: the subtitle look in ffmpeg's style words (size, colours, outline, margin). |
 
 ## 6. Subtitles and music
 
 - **Subtitles** are never drawn by the video model: they are SRT files burned in at the end, so every language uses the same clip. In the settings, "groups" says which phrases make one subtitle line, "lines" has one list per language (the same number of lines as groups), and "skip" leaves out a line in one language (for example where a title already shows those words in English).
 - **Music** comes from AI Audio > AI Music (MiniMax Music 3.0, 35 credits a track, no Unlimited). The "Instrumental" switch can still sing later in a long track, so use the clean opening part. In the settings, "music_start" skips a weak opening and "music_volume" is about 0.3 under a voice.
-- `python reel.py srt reel.json`, then `python reel.py build reel.json en` (and each other language). It makes `<name>-<lang>-music.mp4` and `-nomusic.mp4`. Fonts: Segoe UI for Latin and Cyrillic, Microsoft YaHei for Chinese, Yu Gothic for Japanese, Malgun Gothic for Korean (change them in "fonts").
+- `reel.py srt reel.json`, then `reel.py build reel.json en` (and each other language). It makes `<name>-<lang>-music.mp4` and `-nomusic.mp4`. Fonts: Segoe UI for Latin and Cyrillic, Microsoft YaHei for Chinese, Yu Gothic for Japanese, Malgun Gothic for Korean (change them in "fonts").
 
 ## 7. What it costs (seen November 2026, a paid plan)
 
