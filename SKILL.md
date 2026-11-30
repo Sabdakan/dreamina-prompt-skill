@@ -22,7 +22,7 @@ This skill writes the prompt and the settings to pick; the art is made by Dreami
 | A clip longer than one generation | Segments | [VIDEO.md](VIDEO.md), "Longer clips" |
 | Several shots, a speaking character, cuts on the music | The director's block | [VIDEO.md](VIDEO.md), "The director's block" |
 | A short fact reel: a narrator, icons that come in on their words, titles, music, subtitles in many languages | Reel | [REELS.md](REELS.md) and `scripts/reel.py` |
-| A finished reel in another language's voice | Dub | [REELS.md](REELS.md), "8. The same reel in other languages' voices" |
+| A reel's voices, subtitles and title words in more languages | Languages | [REELS.md](REELS.md): one block per language; nothing written in the clip |
 | A motion-graphics video from a Motion Studio style (tiles, type, charts, explainers) | Motion Studio: read the style's card first | [MODEL-NOTES.md](MODEL-NOTES.md), "Motion Studio" |
 | Voice lines, dialogue, narration, a voice-over | Voice | [AUDIO.md](AUDIO.md) |
 | Voices, effects and music placed by time in one track | Sound scene | [AUDIO.md](AUDIO.md), "A timed sound scene" |
@@ -105,7 +105,7 @@ IF IT COMES OUT WRONG
 
 [IMAGE.md](IMAGE.md) · [VIDEO.md](VIDEO.md) · [AUDIO.md](AUDIO.md) · [SERIES.md](SERIES.md) · [REELS.md](REELS.md) · [FEEDBACK.md](FEEDBACK.md) · [STYLE-BRIDGE.md](STYLE-BRIDGE.md) · [FORMATS.md](FORMATS.md) · [CLI.md](CLI.md) · [MODEL-NOTES.md](MODEL-NOTES.md) · [EXAMPLES.md](EXAMPLES.md)
 
-`scripts/look_up.py` (styles, palettes, fonts from the ui-ux-pro-max skill, installed beside this one) · `scripts/expand_series.py` (one frame + many subjects -> a prompt sheet) · `scripts/catalog.py` (Dreamina's live models and voices, read-only, needs the CLI) · `scripts/reel.py` with `reel.example.json` (a fact reel's assembly: the beat seconds from your voice take, your take laid in whole over the silent clip, subtitles in many languages, music, the finals, and other languages' voices laid line by line with `dub`; needs numpy and ffmpeg). Run them as `python "<skill folder>/scripts/<name>.py" ...`.
+`scripts/look_up.py` (styles, palettes, fonts from the ui-ux-pro-max skill, installed beside this one) · `scripts/expand_series.py` (one frame + many subjects -> a prompt sheet) · `scripts/catalog.py` (Dreamina's live models and voices, read-only, needs the CLI) · `scripts/reel.py` with `reel.example.json` (a fact reel's assembly: the beat seconds from your voice take, your take laid in whole over the silent clip, subtitles in many languages, music, the finals; one block per language with its own voice take laid line by line and its title words as a layer over blank strips (`titles` finds them); needs numpy and ffmpeg). Run them as `python "<skill folder>/scripts/<name>.py" ...`.
 
 [MANUAL.md](MANUAL.md) is the user's guide to this skill. Read it only when the user asks how to use the skill; keep it true when the skill changes.
 

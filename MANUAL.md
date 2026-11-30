@@ -153,13 +153,14 @@ For a new project or a new look, this order saves the most generations:
 
 Ask: "a fact reel about <subject>: <three facts>, <length>, <vertical ratio>, my character is <Element>". The skill follows [REELS.md](REELS.md):
 
-1. **The script and the voice.** Real spellings for every name, and `[long pause]` after every line. Make the voice in AI Audio and bring the take's file back. This take is the clock of the whole reel.
+Two rules hold for every reel. **Nothing written is drawn into the clip**: titles, names, numbers and subtitles are layers that `reel.py` puts on top, one set per language, and the clip carries only blank title strips. **Every language has its own voice and its own block** in `reel.json` (its subtitle lines, its voice take, its title words), so a language is added or changed in one place.
+
+1. **The script and the voices.** Real spellings for every name, and `[long pause]` after every line. Make the source voice in AI Audio and bring the take's file back: it is the clock of the whole reel. Then each other language: its lines written to fit the source lines' seconds, the same voice and tags, one take each (6-8 credits).
 2. **The gaps and the beats.** `scripts/reel.py space` makes the silence between lines exactly 1.5 s, and `reel.py beats` turns the take's phrase times into the seconds of the prompt's beats.
-3. **The assets.** A background plate, your character, one cut-paper icon per fact, a blank title strip (kept as an Element, with no words, so every reel can reuse it), and each title as an edit of that strip (the letters come out exact that way). Approve each one, save it as an Element, and keep its file.
-4. **The clip.** One Seedance card with the pictures and **no voice file**, pressed with Unlimited on. Seedance re-speaks a voice it is given, slower, stretches it to fill the clip and draws sounds out ("S-so big"), so the clip stays silent and its beats carry your take's seconds.
-5. **Check it.** `reel.py preview` lays your take and the subtitles over the clip and makes a sheet of frames: each icon should be on screen with its words. Change one beat per new run.
-6. **The finals** on your computer, with `scripts/reel.py` (Python with numpy, and ffmpeg): your take laid in whole, never cut or moved, the subtitles for each language, and the music.
-7. **Other languages' voices** (optional): a take per language in the same voice, its lines written to fit the original lines' seconds, each ending with `[long pause]`; `reel.py dub` lays each line at its original second over the same clip, and `build` makes that language's finals.
+3. **The assets.** A background plate, your character, one cut-paper icon per fact and the blank title strips (kept as Elements, with no words, so every reel and every language uses the same strip). Approve each one, save it as an Element, and keep its file.
+4. **The clip.** One Seedance card with the pictures and **no voice file**, each blank strip lying still while its words are said, pressed with Unlimited on. Seedance re-speaks a voice it is given, slower, stretches it to fill the clip and draws sounds out ("S-so big"), so the clip stays silent and its beats carry your take's seconds.
+5. **Check it.** `reel.py titles --write` finds where each strip lies still; `reel.py preview` lays a language's voice, its words on the strips and its subtitles over the clip and makes a sheet of frames: each icon should be on screen with its words. Change one beat per new run.
+6. **The finals** on your computer, with `scripts/reel.py build reel.json all` (Python with numpy, and ffmpeg): for each language its voice (the source take whole, or its own take laid line by line at the source seconds), its words on the strips, its subtitles, and the music.
 
 What you need: a Dreamina plan with Unlimited for the free runs, the CLI (`dreamina-canvas`) for uploads and cards, Python 3.10+ with numpy, and ffmpeg.
 

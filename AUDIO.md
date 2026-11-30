@@ -13,7 +13,7 @@ Built from a paid account's AI Audio and AI Music screens, Dreamina's own audio 
 | A whole sound scene: voices, effects, ambience and music placed by time | AI Audio, **Omni audio** | **SeedAudio 1.0** ("create rich audio with voices, sound effects, ambience, and music") |
 | Music: a song, a theme, a bed under a voice | **AI Music** | **MiniMax Music 3.0** ("natural sound with strong arrangement capabilities") |
 | Sound that must match a clip's picture | The clip's own AUDIO section | Seedance or another model with native audio (VIDEO.md) |
-| A finished clip in other languages | AI Audio, Voiceover, the same voice, one take per language, laid in by `scripts/reel.py dub` (REELS.md, step 8) | Your own translation and timing. The **Video dubbing tool** (Chinese, English, Japanese, Korean, Spanish (Mexico), German, French, Portuguese (Brazil), Thai, more) translates and times the speech itself |
+| A finished clip in other languages | AI Audio, Voiceover, the same voice, one take per language, laid in line by line from its language block by `scripts/reel.py build` (REELS.md) | Your own translation and timing. The **Video dubbing tool** (Chinese, English, Japanese, Korean, Spanish (Mexico), German, French, Portuguese (Brazil), Thai, more) translates and times the speech itself |
 
 Limits (CLI, 2026-11-22): text up to 10,000 characters on ElevenLabs v4 and MiniMax, 2,000 on ElevenLabs v3, 3,000 on SeedAudio, 600 on Seed TTS. Speech is priced by text length (Dreamina's own short scripts on ElevenLabs v4: 8 to 14 credits); a music track showed 35 credits.
 

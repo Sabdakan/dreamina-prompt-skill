@@ -1,8 +1,8 @@
 {
   "name": "honeybee-3facts",
-  "take": "voice/honeybee-take.mp3",
+  "take": "voice/honeybee-take-en.mp3",
   "clip": "clips/honeybee-v1.mp4",
-  "clip_seconds": 20,
+  "clip_seconds": 24,
   "voice": "whole",
   "voice_offset": 0.0,
   "music": "audio/soft-piano.mp3",
@@ -14,30 +14,46 @@
   "phrases": [
     {"text": "Meet the western honeybee.", "take": [0.00, 1.70]},
     {"text": "Apis mellifera.", "take": [1.90, 3.10]},
-    {"text": "One: a worker makes about a twelfth of a teaspoon of honey...", "take": [3.40, 6.80]},
-    {"text": "in her whole life.", "take": [7.00, 8.00]},
-    {"text": "Two: bees dance to show where the flowers are.", "take": [8.40, 11.20]},
-    {"text": "Three: one hive can hold fifty thousand bees.", "take": [11.60, 14.40]},
-    {"text": "Follow us for more small wonders.", "take": [14.90, 16.80]}
+    {"text": "One: a worker makes about a twelfth of a teaspoon of honey...", "take": [4.60, 8.00]},
+    {"text": "in her whole life.", "take": [8.20, 9.20]},
+    {"text": "Two: bees dance to show where the flowers are.", "take": [10.70, 13.50]},
+    {"text": "Three: one hive can hold fifty thousand bees.", "take": [15.00, 17.80]},
+    {"text": "This little bee lives in our garden.", "take": [19.30, 21.20]}
   ],
   "subtitles": {
+    "_note": "groups: which phrases (counted from 0) make one subtitle line; every language's lines are in its block below",
     "groups": [[0], [1], [2, 3], [4], [5], [6]],
     "lead": 0.0,
-    "tail": 0.1,
-    "_note": "skip lists groups (counted from 0) left out in one language; the last line stays to the clip's end",
-    "skip": {"en": []},
-    "lines": {
-      "en": ["Meet the western honeybee.", "Apis mellifera.",
-             "One: a worker makes about a twelfth\nof a teaspoon of honey in her whole life.",
-             "Two: bees dance to show\nwhere the flowers are.",
-             "Three: one hive can hold\nfifty thousand bees.",
-             "Follow us for more small wonders."],
-      "es": ["Conoce a la abeja melífera.", "Apis mellifera.",
-             "Uno: una obrera produce una doceava parte\nde una cucharadita de miel en toda su vida.",
-             "Dos: las abejas bailan para indicar\ndónde están las flores.",
-             "Tres: una colmena puede albergar\ncincuenta mil abejas.",
-             "Síguenos para más pequeñas maravillas."]
+    "tail": 0.1
+  },
+  "titles": [
+    {"_note": "the opening strip: in/out from the beats; titles --write measures them and adds box and angle",
+     "in": 0.6, "out": 3.4},
+    {"_note": "the closing title of two strips", "in": 19.4, "out": 23.0, "strips": 2}
+  ],
+  "languages": {
+    "en": {
+      "note": "the source language: it speaks with the reel's own take",
+      "subtitles": ["Meet the western honeybee.", "Apis mellifera.",
+                    "One: a worker makes about a twelfth\nof a teaspoon of honey in her whole life.",
+                    "Two: bees dance to show\nwhere the flowers are.",
+                    "Three: one hive can hold\nfifty thousand bees.",
+                    "This little bee\nlives in our garden."],
+      "titles": ["WESTERN HONEYBEE", "THIS LITTLE BEE\nLIVES IN OUR GARDEN"]
+    },
+    "es": {
+      "note": "its own take: lines written to fit the English lines' seconds; take line 1 holds subtitle lines 1 and 2",
+      "take": "voice/honeybee-take-es.mp3",
+      "take_lines": "1+2,3,4,5,6",
+      "subtitles": ["Conoce a la abeja melífera.", "Apis mellifera.",
+                    "Uno: una obrera hace una doceava parte\nde una cucharadita de miel en toda su vida.",
+                    "Dos: las abejas bailan\npara señalar las flores.",
+                    "Tres: una colmena puede albergar\ncincuenta mil abejas.",
+                    "Esta pequeña abeja\nvive en nuestro jardín."],
+      "titles": ["ABEJA MELÍFERA", "ESTA PEQUEÑA ABEJA\nVIVE EN NUESTRO JARDÍN"]
     }
   },
-  "fonts": {"default": "Segoe UI", "zh-Hans": "Microsoft YaHei", "ja": "Yu Gothic", "ko": "Malgun Gothic"}
+  "fonts": {"default": "Segoe UI", "zh-Hans": "Microsoft YaHei", "ja": "Yu Gothic", "ko": "Malgun Gothic"},
+  "title_style": {"colour": "#222222", "opacity": 0.92, "fade": 0.25, "width": 0.80, "height": 0.62},
+  "title_fonts": {"default": "Impact", "zh-Hans": "Microsoft YaHei", "ja": "Yu Gothic", "ko": "Malgun Gothic"}
 }
