@@ -312,7 +312,14 @@ def cmd_build(settings_path: str, lang: str) -> None:
     if lang not in fonts and lang.split("-")[0] in ("zh", "ja", "ko", "th", "ar", "hi", "fa", "ur", "bn"):
         print(f'note: no font set for "{lang}", using {fonts["default"]}; add a font for its letters to "fonts"')
     style = f"Fontname={fonts.get(lang, fonts['default'])}," + cfg.get("subtitle_style", DEFAULT_STYLE)
-    vf = f"subtitles=_build.srt:force_style='{style}'"  # run inside the subtitles folder
+    # Optional delivery settings: an even frame rate (Seedance draws 24 frames a second on a 60 fps grid) and a
+    # bigger width for platforms that prefer 1080 px; the subtitles are drawn after the scaling, so they stay sharp.
+    pre = []
+    if cfg.get("out_fps"):
+        pre.append(f"fps={cfg['out_fps']}")
+    if cfg.get("out_width"):
+        pre.append(f"scale={int(cfg['out_width'])}:-2:flags=lanczos")
+    vf = ",".join(pre + [f"subtitles=_build.srt:force_style='{style}'"])  # run inside the subtitles folder
     d = duration(clip)
     enc = ["-c:v", "libx264", "-crf", "18", "-preset", "medium", "-pix_fmt", "yuv420p",
            "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart"]

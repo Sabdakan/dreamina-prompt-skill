@@ -6,6 +6,25 @@ A recipe for a 15-30 s vertical reel (3:4 or 9:16): a character on a drawn backg
 
 **Needs:** a Dreamina plan (Unlimited makes the pictures and the clip free), Dreamina's CLI `dreamina-canvas` signed in ([CLI.md](CLI.md)), Python 3.10 or newer with numpy (`pip install numpy`), and ffmpeg with ffprobe on the PATH. Below, `reel.py` stands for `python "<skill folder>/scripts/reel.py"`.
 
+## The flow
+
+```mermaid
+flowchart TD
+  S["1 Script<br/>real spellings, three facts"] --> V["Voice take<br/>AI Audio, ElevenLabs v4, about 8 credits<br/>+ the take's own SRT"]
+  S --> A["2 Assets, before any motion<br/>plate, character, one icon per fact, titles as pictures<br/>Seedream 5.5, transparent, Unlimited"]
+  A --> E["Elements in Dreamina<br/>+ keep every PNG file"]
+  A --> C["3 Seedance card<br/>CLI: upload every file, save one m2v card<br/>beats led by the words, seconds 'about'"]
+  V --> C
+  C --> P["Press Generate on the canvas<br/>Unlimited on, price 0"]
+  P --> K["4 Check the clip<br/>reel.py sheet"]
+  K -- "a fault: change one thing" --> C
+  K --> F["5 Voice on the clip's clock<br/>reel.py find, place, sync<br/>(Seedance's own voice is never used)"]
+  V --> F
+  F --> T["6 Subtitles, one SRT per language<br/>reel.py srt"]
+  M["Music<br/>AI Music, 35 credits"] --> B
+  T --> B["Finals<br/>reel.py build: voice + music + subtitles<br/>24 fps, 1080 wide"]
+```
+
 ## The steps
 
 1. **The script and the voice** (Dreamina AI Audio, a few credits).
@@ -118,6 +137,7 @@ reel.py sync  reel.json            # every 3 s window should say "ok" (lag withi
 | `subtitles.lead`, `tail`, `hold_last_to` | Seconds a line shows before its first phrase and after its last, and the time (s) the last line stays until: usually the clip's length. |
 | `fonts` | A font per language key (the key must match the one in `lines`). The defaults are Windows fonts; on a Mac use, for example, "Helvetica Neue" and "PingFang SC" / "Hiragino Sans" / "Apple SD Gothic Neo". |
 | `subtitle_style` | Optional: the subtitle look in ffmpeg's style words (size, colours, outline, margin). |
+| `out_fps`, `out_width` | Optional delivery settings. `out_fps: 24` gives an even 24 frames a second: Seedance draws 24 a second but stores them on a 60 fps grid, so its file plays unevenly spaced frames. Do not raise it to 30 or 60; that only repeats frames, or invents in-between ones that smear a drawn line. `out_width: 1080` scales a 720P clip (834 x 1112 at 3:4) up to 1080 x 1440, the size most platforms prefer. It adds no detail; the subtitles are drawn after the scaling, so they stay sharp. |
 
 ## 6. Subtitles and music
 
@@ -136,6 +156,18 @@ reel.py sync  reel.json            # every 3 s window should say "ok" (lag withi
 | Uploading, saving cards, Elements, `reel.py` | 0 |
 
 Unlimited depends on the plan; read the price on the button before every press. An automated press on a freshly saved card is sometimes refused ("Unusual activity detected"): wait, then press it by hand. Never work around it.
+
+## How this recipe was found (the rounds behind each rule)
+
+| Round | What was tried | What went wrong | The rule it gave |
+|---|---|---|---|
+| 1 | A motion-graphics tool that writes animation as code, with its own style template | The template's own pictures came into the animation, and the world looked flat | Assets first: an approved plate, character and icons before any motion |
+| 2 | Seedance with the icons as references | The icons came in and never left | Every graphic has the words it comes in on, and the moment it leaves; ONE THING AT A TIME |
+| 3 | Words drawn by the video model | Hard to read, and the same in every language | No words in the clip: subtitles, one SRT per language |
+| 4 | Leaf titles made as pictures; the voice file laid over the clip at its own times | The graphics ran up to 2.8 s after the voice; a two-strip title lost one strip | Seedance re-speaks the voice and times the graphics to that, so place the take where the clip speaks (`reel.py`); a two-strip title is "one piece" |
+| 5 | A name written as it sounds, so the voice would say it well | The made-up spelling went into the take's subtitles and every later prompt | Real spellings everywhere; listen, then ask |
+| 5 | The clip's own sound | It stretched a word ("S-so big") | The final never uses the clip's sound; beats led by the words, seconds "about" |
+| Final | `reel.py` on the clip, 24 fps, 1080 wide | (none) | The checklist below |
 
 ## Checklist
 
