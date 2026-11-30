@@ -28,6 +28,7 @@ flowchart TD
   K --> F["6 Subtitles in every language<br/>reel.py srt"]
   M["Music<br/>AI Music, 35 credits"] --> B
   F --> B["7 Finals<br/>reel.py build: your take + music + subtitles<br/>24 fps, 1080 wide (out_fps, out_width)"]
+  B --> D["8 Other languages' voices (optional)<br/>a take per language, about 6-8 credits<br/>reel.py dub, then build: the same clip"]
 ```
 
 ## The steps
@@ -39,6 +40,7 @@ flowchart TD
 5. **Check it** (`reel.py preview`): your take and the subtitles over the clip, and a sheet of frames. Fix one beat per run.
 6. **Subtitles** in every language (`reel.py srt`).
 7. **Music and the finals** (`reel.py build`). Keep everything (the files, the Elements, the settings file) for the next reel.
+8. **Other languages' voices**, when a market wants the voice and not only subtitles (`reel.py dub`): one take per language, each line laid at its original line's second, over the same clip.
 
 ## 1. The script and the voice
 
@@ -46,7 +48,7 @@ flowchart TD
 - One sentence a line, numbers in words. Three facts make about 18 s of speech; the end line adds 2 s.
 - **1-2 s of silence between lines.** End every line with `[long pause]` and start the next on a new line, so the take already breathes; `reel.py space` then makes every gap between lines exactly 1.5 s (step 2). The gap gives each icon time to come in and blow away before the next line, takes up Seedance's half second of timing slack, keeps two subtitle lines from touching, and makes the phrases easy to find. Short pauses inside a line stay as they are.
 - **The voice:** AI Audio > Voiceover > ElevenLabs v4. A delivery tag per line in square brackets (`[warmly]`, `[curious]`, `[softly]`, `[with quiet wonder]`, `[warm smile]`). An 18 s take costs about 8 credits. For a voice of your own, use Voice library > Create voice: upload a clean 10-60 s reading in a voice you have the rights to, then star it, and it shows under Favorites.
-- **Get the file:** the generate page shows no Download button on an audio card. Add the take to a canvas (the canvas's All panel > Audio > "+") and use the card's toolbar Download. Dreamina also keeps an SRT of each take with its line times.
+- **Get the file:** on the generate page an audio card shows its download arrow (top right) only while the pointer is over it; or add the take to a canvas (the canvas's All panel > Audio > "+") and use the card's toolbar Download. Dreamina also keeps an SRT of each take (the script's lines with rough times).
 - **Listen to the take before anything else.** It is the clock and the sound of the final: every later step is timed to it, and nothing later changes it.
 
 ## 2. The phrases and the beats
@@ -171,11 +173,24 @@ For a paper look instead of leaves, replace THE LEAF EFFECT with: "each icon is 
 - **Music** comes from AI Audio > AI Music (MiniMax Music 3.0, 35 credits a track, no Unlimited). The "Instrumental" switch can still sing later in a long track, so use the clean opening part. In the settings, "music_start" skips a weak opening and "music_volume" is about 0.3 under a voice.
 - `reel.py build reel.json en es ja` (any languages in "lines"; `en` when none is named). It remakes the voice track and the subtitles, then makes `<name>-<lang>-music.mp4` and `-nomusic.mp4` for each. (`reel.py srt reel.json` alone writes just the SRT files, for a platform that takes them beside the video.) Fonts: Segoe UI for Latin and Cyrillic, Microsoft YaHei for Chinese, Yu Gothic for Japanese, Malgun Gothic for Korean (change them in "fonts").
 
+## 8. The same reel in other languages' voices
+
+The clip holds no spoken words, so one clip serves every language: a take in each language, each line laid at the second its original line starts. Subtitles alone (step 7) are enough where a market reads them; a voice is for the markets that get their own channel. (Dreamina's Video dubbing tool can dub a finished clip too, but it translates and times the speech itself, so names and the icons' seconds are not yours to keep.)
+
+1. **The spoken lines.** Translate each line for speech, not for reading: a line has to fit the seconds its original has on screen (from its start to the next line's start, less a quarter second), so it is often shorter than the subtitle translation. A native speaker checks them before anything is posted.
+2. **The take.** AI Audio > Voiceover with the original's voice and model (a designed or cloned voice speaks other languages too). Keep the original's tags line for line, end every line with `[long pause]`, and put none inside a line. One take line may hold two subtitle lines (a name after the opening line, a sentence split over two lines). About 6-8 credits for a 23 s take. Listen for every name; never respell it.
+3. **The lines file**: `{"<lang>": [...]}` with one entry per subtitle line of the original, holding what the take says.
+4. `reel.py dub reel.json <lang> <take> --lines lines.json --blocks 1+2,3,4,5+6,7` (`--blocks` only when a take line holds several subtitle lines; here take line 1 holds subtitle lines 1 and 2). It finds the take's lines at its long pauses, splits a joined line at the pause nearest each subtitle line's share of the text, and starts each line at its original line's second. A line that runs past its room gets, in order: its pauses longer than 0.3 s cut to 0.3 s, a start up to 0.25 s earlier, then up to 1.10x speed. Past that it stops and names the line to shorten in the script. It prints what it did to each line and writes `reel-dub-<lang>.json` beside the settings.
+5. `reel.py build reel-dub-<lang>.json <lang>`: `<name>-dub-<lang>-music.mp4` and `-nomusic.mp4` in `<out_dir>/dub/<lang>/`. Look at a frame on each line: each icon with its words.
+
+Titles drawn into the clip stay in the clip's language. For a title in each language, edit the blank strip with that language's words and make a clip per language (free with Unlimited).
+
 ## What it costs (seen November 2026, a paid plan)
 
 | Step | Credits |
 |---|---|
 | Voiceover, ElevenLabs v4, about 18 s | about 8 |
+| Voiceover in another language, about 23 s with its long pauses | 6-8 |
 | Music, AI Music, one track | 35 |
 | Icons and titles, Seedream 5.5 at 1.5K or 2K with Unlimited | 0 (at most 3 a run; 6-9 a picture without Unlimited) |
 | The clip, Seedance 2.5 at 720P with Unlimited | 0 (the list price for 21 s is about 600-780) |
@@ -196,6 +211,7 @@ Unlimited depends on the plan; read the price on the button before every press. 
 | 6 | Measured: the clip's voice filled all 21 s, 17% slower than the take, while most icons came on the prompt's seconds. Then the take padded with silence to 21 s as the voice file | Still 8% slower; the closing title waited for that slow voice (1.8 s late) and lost a strip | A voice file only makes a second clock |
 | 7 | No voice file at all; the beats on the take's seconds; the take laid over the silent clip in one piece | Every fact's icons on their words (within about 0.5 s), the closing title whole; only the opening title 2.5 s late, behind the character's walk-in | This recipe: the clip is silent, the take goes in whole; the character stands in place at the start |
 | After 7 | The owner's rules for the next reels | (not a fault) | 1-2 s between lines (`space`, 1.5 s); the title strip kept blank as an Element, each title an edit of it; the silent clip's way (round 7) is the way from now on |
+| Dub | Four languages' takes over the finished clip, each line at its original second | The subtitle translations were too long to say in their seconds; a comma's 0.12 s pause was missed, so one line split after its first word | Spoken lines written to fit, `[long pause]` after each; `dub` finds pauses from 0.08 s and splits at the one nearest the text's share |
 
 ## Checklist
 
@@ -207,3 +223,4 @@ Unlimited depends on the plan; read the price on the button before every press. 
 - [ ] Titles are pictures, made as edits of the blank strip Element; a two-strip title is "one piece"; the character stands in place at the start.
 - [ ] `preview`'s sheet shows each graphic with its words; the final's voice is your take in whole.
 - [ ] Subtitles in the edit, one SRT per language; music under the voice at about 0.3.
+- [ ] A dub: spoken lines that fit their seconds, the original's voice and tags, `[long pause]` after each line; `dub` needs no more than 1.10x on any line.

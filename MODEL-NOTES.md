@@ -148,8 +148,9 @@ Read on a paid "Advanced" account's screen, every model and mode opened without 
     - "Draw text on image" (the T button) only types a pair of quotes into the box.
     - Title lettering came out spelled right in 6 of 6 pictures, with real transparency (RGBA PNG). Each run took about 30 s.
   - **Voiceover, ElevenLabs v4:** an 18 s take costs **8 credits** (the card's Details).
-    - The generate page shows no Download button on an audio card.
-    - Dreamina keeps an SRT of every take, with line start and end times. Those times are the beat times for a video timed to the voice.
+    - The generate page shows no Download button on an audio card; a download arrow shows at the card's top right while the pointer is over it (30.11). The card's "..." menu holds only Delete audio.
+    - Dreamina keeps an SRT of every take, with line start and end times. Those times are the beat times for a video timed to the voice. (30.11: for a take with `[long pause]` tags the SRT is the script's lines with rough times, the tags written as their own lines; measure the take's pauses instead.)
+    - **Other languages (30.11):** a custom English voice on ElevenLabs v4 spoke Russian, Chinese, Japanese and Korean scripts; the button showed 8 credits for the Russian take and 6 for each of the others (22.6-24.1 s). `[long pause]` came out as 1.0-1.8 s of silence, never spoken; the English tags (`[warmly]`, `[curious]`, `[softly]`, `[gently]`, `[with quiet wonder]`, `[warm smile]`) worked inside the other languages' text. Four presses in a row queued and finished within about a minute. "Edit prompt" on an earlier take loads its voice, model and tagged text into the box, and the text can then be replaced line by line.
   - **Custom voices** made with Create voice appear under My voices (and Favorites if starred) on the web. They are not in the CLI's `voice list`.
   - **Seedance 2.5's clips are 24 fps** (505 frames in 21.06 s), stored on a 60 fps grid, so ffprobe shows `r_frame_rate=60/1`, an `avg_frame_rate` of about 24, and frames 50 and 33 ms apart. Deliver at an even 24 (`fps=24`), not 30 or 60.
   - **A finished local video goes onto a canvas** as its own card: `resource upload --file <mp4>`, then `node create video --import-kind local_upload --resource-id <id> --title "<name>"`. It costs nothing, and the card's Download gives the file back on any device.

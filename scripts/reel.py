@@ -21,6 +21,14 @@ After the clip:
                                                 <name>-<lang>-music.mp4 and -nomusic.mp4; it remakes the voice
                                                 track and the subtitles first
   python reel.py sheet   <video> [fps]          a contact sheet of any video (default 2 frames a second)
+The same reel in another language's voice (the clip stays; the voice script ends every line with [long pause]):
+  python reel.py dub     <settings.json> <lang> <take> [--lines lines.json] [--blocks 1+2,3,...]
+                                                lays each line of the new take at its original line's second (long
+                                                breaths shortened, up to 0.25 s earlier or 1.10x faster where a line
+                                                runs long) and writes <settings>-dub-<lang>.json; then build that file
+                                                with <lang>. --lines: the spoken lines as subtitles ({lang: [...]};
+                                                default: the reel's own subtitle lines in <lang>); --blocks: which
+                                                subtitle lines each take line covers, when one take line holds two
 Only for an old clip that carries Seedance's own voice and cannot be made again ("voice": "placed"):
   python reel.py find    <settings.json>        where that clip speaks each phrase; --write saves it as "place"
   python reel.py voice   <settings.json>        then builds the voice from the phrases moved to those times
@@ -38,6 +46,12 @@ ENV_SR = 8000          # sample rate for loudness envelopes
 VOICE_SR = 48000       # sample rate of the voice track
 PAD = 100              # envelope frames (1 s) of silence added around the clip, so edges and cut-off phrases match
 GAP = 0.15             # placed mode: the shortest pause kept between two moved phrases, s
+DUB_LINE_PAUSE = 0.8   # dub: a pause this long or longer ends a line of the take (the script's [long pause])
+DUB_BREATH = 0.30      # dub: the longest pause kept inside a line that has to be fitted, s
+DUB_EARLY = 0.25       # dub: how much earlier than its original line a fitted line may start, s
+DUB_FAST = 1.10        # dub: the most a line is sped up
+DUB_ROOM = 0.25        # dub: silence kept before the next line's original start, s
+DUB_EDGE = 0.04        # dub: seconds of each pause kept at a line's edges, so no breath or tail is cut
 DEFAULT_STYLE = ("Fontsize=15,Bold=1,PrimaryColour=&H00FFFFFF,OutlineColour=&H00202020,BackColour=&H80202020,"
                  "BorderStyle=1,Outline=1.6,Shadow=0.8,MarginV=16")
 DEFAULT_FONTS = {"default": "Segoe UI", "zh-Hans": "Microsoft YaHei", "ja": "Yu Gothic", "ko": "Malgun Gothic"}
@@ -583,7 +597,184 @@ def cmd_preview(settings_path: str, lang: str | None) -> None:
           "the prompt and make the clip again.")
 
 
+def silences(audio: Path, least: float) -> list[tuple[float, float]]:
+    """The pauses of `least` seconds or longer (quieter than -38 dB), as (start, end)."""
+    r = subprocess.run(["ffmpeg", "-hide_banner", "-i", str(audio), "-vn", "-af", f"silencedetect=n=-38dB:d={least}",
+                        "-f", "null", "-"], capture_output=True, text=True)
+    starts = [max(0.0, float(x)) for x in re.findall(r"silence_start: " + NUM, r.stderr)]
+    ends = [float(x) for x in re.findall(r"silence_end: " + NUM, r.stderr)]
+    total = duration(audio)
+    return list(zip(starts, ends + [total] * (len(starts) - len(ends))))
+
+
+def stretch(samples, factor: float):
+    """The samples played `factor` times as fast, at the same pitch."""
+    import numpy as np
+    r = subprocess.run(["ffmpeg", "-v", "error", "-f", "f32le", "-ar", str(VOICE_SR), "-ac", "1", "-i", "-", "-af",
+                        f"atempo={factor:.4f}", "-f", "f32le", "-ar", str(VOICE_SR), "-ac", "1", "-"],
+                       input=samples.tobytes(), capture_output=True, check=True)
+    return np.frombuffer(r.stdout, dtype=np.float32).copy()
+
+
+def parse_blocks(spec: str | None, n: int) -> list[list[int]]:
+    """'1+2,3,4' -> [[0, 1], [2], [3]]: which subtitle lines each line of the take covers, in order."""
+    if not spec:
+        return [[i] for i in range(n)]
+    try:
+        blocks = [[int(x) - 1 for x in part.split("+")] for part in spec.split(",")]
+    except ValueError:
+        fail(f'--blocks is a list like 1+2,3,4,5+6,7 (subtitle lines counted from 1), not "{spec}"')
+    if [i for b in blocks for i in b] != list(range(n)):
+        fail(f"--blocks {spec} must name every subtitle line 1 to {n} once, in order")
+    return blocks
+
+
+def cmd_dub(settings_path: str, lang: str, take_arg: str, lines_path: str | None, blocks_spec: str | None) -> None:
+    """Fit another language's take onto the reel's clip, line by line, and write its settings for build."""
+    import numpy as np
+    cfg, base = load_settings(settings_path)
+    validate(cfg, need_voice=True, need_subtitles=True)
+    sub = cfg["subtitles"]
+    groups = sub["groups"]
+    n = len(groups)
+    if lines_path:
+        data = json.loads(Path(lines_path).read_text(encoding="utf-8-sig"))
+        data = data.get("subtitles", data) if isinstance(data, dict) else {}
+        if lang not in data:
+            fail(f'{lines_path} has no lines for "{lang}" (give {{"{lang}": [one line per subtitle line]}})')
+        lines = data[lang]
+    else:
+        if lang not in sub["lines"]:
+            fail(f'the reel has no subtitle lines in "{lang}": add them to "subtitles.lines", or give --lines')
+        lines = sub["lines"][lang]
+    if len(lines) != n:
+        fail(f"{len(lines)} lines in {lang} for the reel's {n} subtitle lines")
+    blocks = parse_blocks(blocks_spec, n)
+    take = Path(take_arg).resolve()
+    src = decode(take, VOICE_SR)
+    total = len(src) / VOICE_SR
+    clip_len = duration(base / cfg["clip"])
+    at = phrase_starts(cfg)
+    line_start = [at[g[0]] for g in groups]
+
+    # The take's lines: speech joined across pauses shorter than DUB_LINE_PAUSE.
+    spans, t = [], 0.0
+    for s, e in silences(take, 0.08):  # fine enough to find a comma's short pause where two subtitle lines meet
+        if s > t + 0.02:
+            spans.append((t, s))
+        t = e
+    if t < total - 0.02:
+        spans.append((t, total))
+    if not spans:
+        fail(f"{take.name} has no speech louder than -38 dB")
+    takes = [[spans[0]]]
+    for sp in spans[1:]:
+        if sp[0] - takes[-1][-1][1] >= DUB_LINE_PAUSE:
+            takes.append([sp])
+        else:
+            takes[-1].append(sp)
+    if len(takes) != len(blocks):
+        fail(f"{take.name} has {len(takes)} lines (pauses of {DUB_LINE_PAUSE} s or more between them) but the reel "
+             f"needs {len(blocks)}" + ("" if blocks_spec else f" (one per subtitle line; if one take line holds two "
+                                                               f"subtitle lines, say so with --blocks, like 1+2,3,...)")
+             + ": end every line of the voice script with [long pause], and put none inside a line")
+
+    fitted, phrases, place, prev_end, out_t = [], [], [], 0.0, 0.0
+    report = []
+    for k, (blk, tk) in enumerate(zip(blocks, takes)):
+        a, b = max(0.0, tk[0][0] - DUB_EDGE), min(total, tk[-1][1] + DUB_EDGE)
+        inner = [(tk[i][1], tk[i + 1][0]) for i in range(len(tk) - 1)]  # the pauses inside this line
+        # Where the subtitle lines inside this take line meet: the inner pause nearest each line's share of the text.
+        cuts = []
+        if len(blk) > 1:
+            weight = [max(1, len(re.sub(r"\s", "", lines[g]))) for g in blk]
+            free = [p for p in inner if p[1] - p[0] >= 0.10]  # not the closure of a stop inside a word
+            for j in range(1, len(blk)):
+                target = tk[0][0] + (tk[-1][1] - tk[0][0]) * sum(weight[:j]) / sum(weight)
+                after = [p for p in free if not cuts or p[0] > cuts[-1][0]]
+                if len(after) < len(blk) - j:
+                    fail(f"take line {k + 1} holds lines {', '.join(str(g + 1) for g in blk)} but has too few pauses "
+                         "inside it to split them: make the take again with a comma or a full stop between them")
+                best = min(after[: len(after) - (len(blk) - j - 1)], key=lambda p: abs((p[0] + p[1]) / 2 - target))
+                cuts.append(best)
+        marks = [(a, None)] + [(c[0] + DUB_EDGE, c[1] - DUB_EDGE) for c in cuts]  # (end of one line, start of next)
+        starts_in = [a] + [m[1] for m in marks[1:]]
+        ends_in = [m[0] for m in marks[1:]] + [b]
+
+        start = line_start[blk[0]]
+        end_by = (line_start[blocks[k + 1][0]] - DUB_ROOM) if k + 1 < len(blocks) else clip_len - 0.3
+        seg = src[int(a * VOICE_SR): int(b * VOICE_SR)].copy()
+        removed = []  # (from this take time on, seconds removed)
+        done = []
+        if start + len(seg) / VOICE_SR > end_by:
+            keep, pieces, last = DUB_BREATH / 2, [], a
+            for ps, pe in inner:
+                if pe - ps > DUB_BREATH:
+                    pieces.append(src[int(last * VOICE_SR): int((ps + keep) * VOICE_SR)])
+                    last = pe - keep
+                    removed.append((pe - keep, (pe - ps) - DUB_BREATH))
+            pieces.append(src[int(last * VOICE_SR): int(b * VOICE_SR)])
+            if removed:
+                seg = np.concatenate(pieces)
+                done.append(f"breaths cut by {sum(r for _, r in removed):.2f} s")
+        if start + len(seg) / VOICE_SR > end_by:
+            start = max(line_start[blk[0]] - DUB_EARLY, prev_end + DUB_ROOM, 0.0)
+            if start < line_start[blk[0]] - 0.005:
+                done.append(f"{line_start[blk[0]] - start:.2f} s early")
+        factor = 1.0
+        room = end_by - start
+        if len(seg) / VOICE_SR > room:
+            factor = (len(seg) / VOICE_SR) / (room - 0.02)  # 0.02 s spare: atempo's length is not exact
+            if factor > DUB_FAST:
+                fail(f"take line {k + 1} ({lines[blk[0]].splitlines()[0].rstrip('.。')}...) is {len(seg) / VOICE_SR:.2f} s, with "
+                     f"{room:.2f} s of room: it would have to be {factor:.2f}x as fast (at most {DUB_FAST}x). Shorten "
+                     "its words in the voice script and make that take again")
+            seg = stretch(seg, factor)
+            done.append(f"{factor:.2f}x as fast")
+
+        def new_t(x: float) -> float:
+            return ((x - a) - sum(r for since, r in removed if x >= since - 1e-9)) / factor
+
+        fade = min(int(0.010 * VOICE_SR), len(seg) // 2)
+        ramp = np.linspace(0.0, 1.0, fade, dtype=np.float32)
+        seg[:fade] *= ramp
+        seg[len(seg) - fade:] *= ramp[::-1]
+        for g, s_in, e_in in zip(blk, starts_in, ends_in):
+            phrases.append({"text": lines[g].replace("\n", " "), "take": [round(out_t + new_t(s_in), 3),
+                                                                           round(out_t + new_t(e_in), 3)]})
+            place.append(round(start + new_t(s_in), 3))
+        fitted.append(seg)
+        dur = len(seg) / VOICE_SR
+        prev_end = start + dur
+        report.append(f"line {k + 1:>2} (subtitles {'+'.join(str(g + 1) for g in blk)}): {dur:5.2f} s at "
+                      f"{start:5.2f}-{prev_end:5.2f}, room until {end_by:5.2f}" + (f"  [{', '.join(done)}]" if done
+                                                                                    else ""))
+        out_t += dur + 1.0
+        fitted.append(np.zeros(VOICE_SR, dtype=np.float32))  # one second between lines in the fitted take
+
+    folder = out_dir(cfg, base) / "dub" / lang
+    fitted_path = folder / f"{take.stem}-fitted.wav"
+    write_wav(fitted_path, np.concatenate(fitted[:-1]))
+    rel = lambda p: str(p.relative_to(base)) if p.is_relative_to(base) else str(p)  # noqa: E731
+    dub = {k: cfg[k] for k in ("clip", "clip_seconds", "music", "music_start", "music_volume", "out_width", "out_fps",
+                               "fonts", "subtitle_style") if k in cfg}
+    dub.update({"name": f"{cfg['name']}-dub", "dub_of": Path(settings_path).name, "dub_take": str(take),
+                "take": rel(fitted_path.resolve()), "voice": "placed", "place": place, "phrases": phrases,
+                "out_dir": rel(folder.resolve()),
+                "subtitles": {"groups": [[i] for i in range(n)], "lead": sub.get("lead", 0.0),
+                              "tail": sub.get("tail", 0.1), "lines": {lang: lines}}})
+    out = Path(settings_path).resolve().with_name(f"{Path(settings_path).stem}-dub-{lang}.json")
+    print("\n".join(report))
+    save_settings(str(out), dub)
+    print(f"Next: python reel.py build {out.name} {lang}   (from the settings' folder), then look at a sheet")
+
+
 def main() -> None:
+    for stream in (sys.stdout, sys.stderr):  # a Windows console is not UTF-8: subtitle text in any script must print
+        try:
+            stream.reconfigure(encoding="utf-8", errors="replace")
+        except (AttributeError, ValueError):
+            pass
     write = "--write" in sys.argv
     argv = [a for a in sys.argv[1:] if a != "--write"]
     if len(argv) < 2:
@@ -619,6 +810,22 @@ def main() -> None:
         cmd_find(arg, write)
     elif cmd == "sync":
         cmd_sync(arg)
+    elif cmd == "dub":
+        pos, opts, i = [], {}, 0
+        while i < len(rest):
+            if rest[i] in ("--lines", "--blocks"):
+                if i + 1 >= len(rest):
+                    fail(f"{rest[i]} needs a value")
+                opts[rest[i]] = rest[i + 1]
+                i += 2
+            elif rest[i].startswith("--"):
+                fail(f"dub does not know {rest[i]} (it takes --lines and --blocks)")
+            else:
+                pos.append(rest[i])
+                i += 1
+        if len(pos) != 2:
+            fail("dub takes <settings.json> <lang> <take> [--lines lines.json] [--blocks 1+2,3,...]")
+        cmd_dub(arg, pos[0], pos[1], opts.get("--lines"), opts.get("--blocks"))
     else:
         sys.exit(__doc__)
 

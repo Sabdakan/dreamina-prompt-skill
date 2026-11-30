@@ -159,6 +159,7 @@ Ask: "a fact reel about <subject>: <three facts>, <length>, <vertical ratio>, my
 4. **The clip.** One Seedance card with the pictures and **no voice file**, pressed with Unlimited on. Seedance re-speaks a voice it is given, slower, stretches it to fill the clip and draws sounds out ("S-so big"), so the clip stays silent and its beats carry your take's seconds.
 5. **Check it.** `reel.py preview` lays your take and the subtitles over the clip and makes a sheet of frames: each icon should be on screen with its words. Change one beat per new run.
 6. **The finals** on your computer, with `scripts/reel.py` (Python with numpy, and ffmpeg): your take laid in whole, never cut or moved, the subtitles for each language, and the music.
+7. **Other languages' voices** (optional): a take per language in the same voice, its lines written to fit the original lines' seconds, each ending with `[long pause]`; `reel.py dub` lays each line at its original second over the same clip, and `build` makes that language's finals.
 
 What you need: a Dreamina plan with Unlimited for the free runs, the CLI (`dreamina-canvas`) for uploads and cards, Python 3.10+ with numpy, and ffmpeg.
 
