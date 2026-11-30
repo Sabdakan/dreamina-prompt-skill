@@ -149,6 +149,20 @@ For a new project or a new look, this order saves the most generations:
 
 ---
 
+## 7b. Making a fact reel (a short explainer)
+
+Ask: "a fact reel about <subject>: <three facts>, <length>, <vertical ratio>, my character is <Element>". The skill follows [REELS.md](REELS.md):
+
+1. **The script and the voice.** Real spellings for every name. Make the voice in AI Audio and bring the take's file back.
+2. **The assets.** A background plate, your character, one cut-paper icon per fact, and the titles as pictures (the letters come out exact that way). Approve each one, save it as an Element, and keep its file.
+3. **The clip.** One Seedance card with all of them and the voice as references, pressed with Unlimited on. Its beats are led by the words, with loose seconds.
+4. **Check the frames.** Change one thing per new run.
+5. **The assembly** on your computer, with `scripts/reel.py` (Python with numpy, and ffmpeg). It puts your original voice exactly where the clip speaks: Seedance re-speaks the voice and can stretch or double a sound, so its own voice is never used. Then it writes the subtitles for each language and adds the music.
+
+What you need: a Dreamina plan with Unlimited for the free runs, the CLI (`dreamina-canvas`) for uploads and cards, Python 3.10+ with numpy, and ffmpeg.
+
+---
+
 ## 8. What the skill does not do
 
 - It never draws anything itself: pictures, clips, voices and music are made by Dreamina on your account.

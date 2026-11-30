@@ -1,0 +1,39 @@
+{
+  "name": "honeybee-3facts",
+  "take": "voice/honeybee-take.mp3",
+  "clip": "clips/honeybee-v1.mp4",
+  "music": "audio/soft-piano.mp3",
+  "music_start": 0.0,
+  "music_volume": 0.3,
+  "out_dir": "final",
+  "phrases": [
+    {"text": "Meet the western honeybee.", "take": [0.00, 1.70]},
+    {"text": "Apis mellifera.", "take": [1.90, 3.10]},
+    {"text": "One: a worker makes about a twelfth of a teaspoon of honey...", "take": [3.40, 6.80]},
+    {"text": "in her whole life.", "take": [7.00, 8.00]},
+    {"text": "Two: bees dance to show where the flowers are.", "take": [8.40, 11.20]},
+    {"text": "Three: one hive can hold fifty thousand bees.", "take": [11.60, 14.40]},
+    {"text": "Follow us for more small wonders.", "take": [14.90, 16.80]}
+  ],
+  "place": [0.00, 1.90, 3.40, 7.00, 8.40, 11.60, 14.90],
+  "subtitles": {
+    "groups": [[0], [1], [2, 3], [4], [5], [6]],
+    "lead": 0.0,
+    "tail": 0.1,
+    "hold_last_to": 20.0,
+    "skip": {"en": []},
+    "lines": {
+      "en": ["Meet the western honeybee.", "Apis mellifera.",
+             "One: a worker makes about a twelfth\nof a teaspoon of honey in her whole life.",
+             "Two: bees dance to show\nwhere the flowers are.",
+             "Three: one hive can hold\nfifty thousand bees.",
+             "Follow us for more small wonders."],
+      "es": ["Conoce a la abeja melífera.", "Apis mellifera.",
+             "Uno: una obrera produce una doceava parte\nde una cucharadita de miel en toda su vida.",
+             "Dos: las abejas bailan para indicar\ndónde están las flores.",
+             "Tres: una colmena puede albergar\ncincuenta mil abejas.",
+             "Síguenos para más pequeñas maravillas."]
+    }
+  },
+  "fonts": {"default": "Segoe UI", "zh-Hans": "Microsoft YaHei", "ja": "Yu Gothic", "ko": "Malgun Gothic"}
+}
