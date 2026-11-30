@@ -1,16 +1,37 @@
 {
   "name": "honeybee-3facts",
+  "video": "honeybee-3facts",
   "take": "voice/honeybee-take-en.mp3",
   "clip": "clips/honeybee-v1.mp4",
   "clip_seconds": 24,
   "voice": "whole",
   "voice_offset": 0.0,
-  "music": "audio/soft-piano.mp3",
-  "music_start": 0.0,
+  "music": "audio/series-piano.mp3",
+  "music_start": 48.2,
   "music_volume": 0.3,
   "out_dir": "final",
   "out_fps": 24,
   "out_width": 1080,
+  "kit": "reel-kit.json",
+  "assets": [
+    {"id": "plate", "kind": "plate", "element": "@Meadow plate", "file": "plates/meadow.png",
+     "note": "a saved plate of the series: reused, not made again"},
+    {"id": "bee", "kind": "character", "element": "@Worker bee", "file": "characters/worker-bee.png"},
+    {"id": "icon-spoon", "kind": "icon", "line": 3, "words": "a twelfth of a teaspoon",
+     "subject": "a small teaspoon with a drop of honey", "details": "a honey-amber drop on a pale steel spoon",
+     "file": "icons/icon-spoon.png"},
+    {"id": "icon-dance", "kind": "icon", "line": 4, "words": "dance",
+     "subject": "a figure-eight dance path", "details": "a dashed honey-amber loop with a small arrow",
+     "file": "icons/icon-dance.png"},
+    {"id": "icon-hive", "kind": "icon", "line": 5, "words": "fifty thousand bees",
+     "subject": "a round straw hive", "details": "a straw-gold dome in three bands with a dark doorway",
+     "file": "icons/icon-hive.png"},
+    {"id": "title-1", "kind": "carrier", "ratio": "16:9", "subject": "one blank strip torn from a petal",
+     "details": "Petal pink #E7A6B8, darker veins along its length, one torn end.", "file": "titles/petal-strip-blank.png"},
+    {"id": "title-2", "kind": "carrier", "ratio": "4:3", "subject": "two blank petal strips one above the other with a clear gap",
+     "details": "Petal pink #E7A6B8, darker veins, slightly offset, the lower one longer.",
+     "file": "titles/petal-strips-2-blank.png"}
+  ],
   "phrases": [
     {"text": "Meet the western honeybee.", "take": [0.00, 1.70]},
     {"text": "Apis mellifera.", "take": [1.90, 3.10]},
@@ -27,10 +48,11 @@
     "tail": 0.1
   },
   "titles": [
-    {"_note": "the opening strip: in/out from the beats; titles --write measures them and adds box and angle",
+    {"_note": "the opening carrier: in/out from the beats; titles --write measures them and adds box and angle",
      "in": 0.6, "out": 3.4},
     {"_note": "the closing title of two strips", "in": 19.4, "out": 23.0, "strips": 2}
   ],
+  "title_carrier": {"picture": "titles/petal-strip-blank.png"},
   "languages": {
     "en": {
       "note": "the source language: it speaks with the reel's own take",
@@ -54,6 +76,6 @@
     }
   },
   "fonts": {"default": "Segoe UI", "zh-Hans": "Microsoft YaHei", "ja": "Yu Gothic", "ko": "Malgun Gothic"},
-  "title_style": {"colour": "#222222", "opacity": 0.92, "fade": 0.25, "width": 0.80, "height": 0.62},
+  "title_style": {"opacity": 0.92, "fade": 0.25, "width": 0.80, "height": 0.62},
   "title_fonts": {"default": "Impact", "zh-Hans": "Microsoft YaHei", "ja": "Yu Gothic", "ko": "Malgun Gothic"}
 }

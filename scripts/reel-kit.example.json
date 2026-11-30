@@ -1,0 +1,31 @@
+{
+  "name": "Garden facts: the kit every reel of the series shares",
+  "note": "One look for every reel, whoever makes the pictures. A reel lists its pictures in 'assets'; reel.py assets turns each new one into this kit's prompt. The cards are pasted unchanged; only the <blanks> change, filled from the asset's own fields. Paths are relative to this file.",
+  "icon": {
+    "note": "The card that made the series' first icons, approved. An icon is flat 2D, one piece that moves as one.",
+    "settings": "AI Image · Seedream 5.5 · 1:1 · 2K · 1 picture · Background: Transparent · Unlimited on",
+    "element": "@Garden Icon Style",
+    "refs": ["icons/icon-spoon.png", "icons/icon-hive.png"],
+    "save": "the PNG in icons/, then an Element (type Other, named 'Icon <what it shows>')",
+    "card": [
+      "A single icon for an animated editorial explainer, 1:1: <subject>, centred, filling about 70% of the square.",
+      "<details>",
+      "Editorial collage style: the icon is one bold flat shape cut from coloured paper, with a thin warm-white #F4EEDF paper border all round, as if cut out with scissors. Shading is a pattern of halftone dots in a darker tone of the same colour on the lower right, light from the upper left. A light paper grain over the whole cut-out. A thin dark-brown #2B2118 line only for small inner details. Bold, simple, minimal shapes, readable at a glance on a phone.",
+      "Palette: honey amber #D9A441, straw gold #E8C872, leaf green #6F9F4B, sky blue #6FA8D6, petal pink #E7A6B8, dark brown #2B2118, warm white #F4EEDF. The cut-out alone, nothing else in the picture.",
+      "Avoid: 3D, glossy shine, smooth gradients, a drop shadow, a face, text."
+    ]
+  },
+  "carrier": {
+    "note": "The blank thing a title's words lie on; each reel may use its own (a leaf, a petal, a scrap of bark, a paper tag), in the series' look. Its colour must stand apart from the sky and the ground around the titles.",
+    "settings": "AI Image · Seedream 5.5 · 16:9 for one strip, 4:3 for two · 2K · Background: Transparent · Unlimited on",
+    "element": "@Garden Title Style",
+    "refs": ["titles/petal-strip-blank.png"],
+    "save": "the PNG in titles/, then an Element (type Other, named '<what it is> Blank')",
+    "card": [
+      "A blank title strip for an animated nature explainer, <ratio>: <subject>, centred, tilted about two degrees, filling about 85% of the width, with nothing written on it.",
+      "<details>",
+      "It is laid flat like a cut-out in a paper collage, with a thin warm-white #F4EEDF cut border all round. Editorial collage look: flat cut-out shapes, halftone-dot shading in a darker tone along the lower edge, a light grain, light from the upper left.",
+      "The strip alone, nothing else in the picture. Avoid: any words, letters, numbers or marks, 3D, glossy shine, gradients, a drop shadow, a frame, a background."
+    ]
+  }
+}

@@ -9,17 +9,27 @@ that file. Needs Python 3.10+, numpy, and ffmpeg + ffprobe on the PATH.
 
 One block per language ("languages"): its subtitle lines, its own voice take ("take", each line laid at the source
 take's line seconds; "take_lines" when one take line holds several subtitle lines) and the words on each title strip
-("titles"). Nothing written is ever drawn into the clip: the clip carries blank title strips, and each language's
-words go on as their own layer while the strip lies still, so changing a language is changing its block.
+("titles"). Nothing written is ever drawn into the clip: the clip carries blank title carriers (a leaf strip, a paper
+scrap, a piece of bark: any blank thing, a different one each reel if you like), and each language's words go on as
+their own layer while the carrier lies still, so changing a language is changing its block.
+
+The script also lists every picture the reel needs ("assets": the plate, the characters, one icon per fact, the title
+carriers), and a series keeps one look through its kit ("kit": a locked card and approved pictures per kind of
+asset), so whoever makes a new icon makes it in the same style. A series also keeps one music track, each reel taking
+its own part of it ("music_start").
 
 Before the clip:
+  python reel.py assets  <settings.json>        every asset: ready, or to make; a sheet with each new one's prompt from
+                                                the kit (the same card and style pictures every time)
+  python reel.py music   <settings.json> [folder ...]  the parts of the music track other reels use, and the free
+                                                parts as long as this reel; --write moves this reel to a free part
   python reel.py pauses  <audio>                the speech spans of a take (where each phrase starts and ends)
   python reel.py space   <settings.json> [gap]  evens the pause between lines to gap seconds (default 1.5): a spaced
                                                 copy of the take becomes the take, the phrase times follow it
   python reel.py beats   <settings.json>        the beat seconds and the SOUND line for the Seedance prompt
 After the clip:
-  python reel.py titles  <settings.json>        where each blank title strip lies still (seconds, box, tilt), found in
-                                                the clip; --write saves it in "titles"
+  python reel.py titles  <settings.json>        where each blank title carrier lies still (seconds, box, tilt), found
+                                                in the clip by its colour; --write saves it in "titles"
   python reel.py preview <settings.json> [lang] that language's voice, title words and subtitles over the clip, and a
                                                 sheet of frames: each icon on screen while its words are said
   python reel.py voice   <settings.json>        the source take's voice track, in one piece (<name>-voice.wav)
@@ -40,6 +50,7 @@ Only for an old clip that carries Seedance's own voice and cannot be made again 
 """
 import json
 import math
+import os
 import re
 import shutil
 import subprocess
@@ -65,6 +76,9 @@ DEFAULT_TITLE_FONTS = {"default": "Impact", "zh-Hans": "Microsoft YaHei", "zh-Ha
                        "ja": "Yu Gothic", "ko": "Malgun Gothic"}
 # colour and opacity of the ink; fade in and out (s); the words fill at most this share of the strip's width/height
 DEFAULT_TITLE_STYLE = {"colour": "#222222", "opacity": 0.92, "fade": 0.25, "width": 0.80, "height": 0.62}
+# The title carrier when "title_carrier" names no picture: a green leaf (hues in degrees, the least saturation and
+# brightness) in the upper 60% of the frame (area: left, top, right, bottom, as parts of the frame).
+DEFAULT_CARRIER = {"hue": [55.0, 160.0], "saturation": 0.15, "value": 0.25, "area": [0.0, 0.0, 1.0, 0.6]}
 NUM = r"(-?\d+(?:\.\d+)?(?:e-?\d+)?)"
 
 
@@ -124,7 +138,9 @@ def validate(cfg: dict, need_clip: bool = True, need_voice: bool = False, need_s
                 fail(f"subtitle group {g} points to a phrase that does not exist (phrases are counted from 0)")
         if not languages(cfg):
             fail('no language yet: add a block to "languages", for example "en": {"subtitles": [...]}')
-    title_list(cfg)  # "titles", when there, are well formed
+    title_list(cfg)  # "titles", "title_carrier" and "assets", when there, are well formed
+    carrier_settings(cfg)
+    asset_list(cfg)
 
 
 def languages(cfg: dict) -> dict:
@@ -684,6 +700,7 @@ def cmd_build(settings_path: str, langs: list[str]) -> None:
             check_titles(cfg, lang, blocks[lang])  # every language's words are checked before any render
     if cfg.get("music"):
         duration(base / cfg["music"])  # fails now, before any render, when the music file is missing
+        music_clash(settings_path, cfg, base)
     if any(not blocks[lang].get("take") for lang in langs):
         cmd_voice(settings_path)
     size = frame_size(cfg, base, False)
@@ -906,8 +923,9 @@ def cmd_dub(settings_path: str, lang: str, take_arg: str, lines_path: str | None
     fitted_path = folder / f"{fit['take'].stem}-fitted.wav"
     write_wav(fitted_path, np.concatenate(fit["fitted"]))
     rel = lambda p: str(p.relative_to(base)) if p.is_relative_to(base) else str(p)  # noqa: E731
-    dub = {k: cfg[k] for k in ("clip", "clip_seconds", "music", "music_start", "music_volume", "out_width", "out_fps",
-                               "fonts", "subtitle_style", "titles", "title_style", "title_fonts") if k in cfg}
+    dub = {k: cfg[k] for k in ("video", "clip", "clip_seconds", "music", "music_start", "music_volume", "out_width",
+                               "out_fps", "fonts", "subtitle_style", "titles", "title_style", "title_fonts",
+                               "title_carrier", "assets", "kit") if k in cfg}  # the carrier may come from assets
     block = {"subtitles": lines}
     if cfg.get("titles"):
         block["titles"] = blk["titles"]
@@ -1024,6 +1042,8 @@ def write_titles(cfg: dict, base: Path, lang: str, blk: dict, size: tuple[int, i
     words = check_titles(cfg, lang, blk)
     w, h = size
     st = {**DEFAULT_TITLE_STYLE, **cfg.get("title_style", {})}
+    if "colour" not in cfg.get("title_style", {}):
+        st["colour"] = carrier_model(cfg, base)["ink"] or st["colour"]  # dark ink on a light carrier, light on a dark one
     fonts = {**DEFAULT_TITLE_FONTS, **cfg.get("title_fonts", {})}
     font = fonts.get(lang, fonts.get(lang.split("-")[0], fonts["default"]))
     bold = st.get("bold", font != "Impact")  # Impact is heavy already; a made-up bold would blur it
@@ -1067,20 +1087,141 @@ def video_frames(video: Path, t0: float, t1: float, fps: int = 10, width: int = 
     return [t0 + i / fps for i in range(len(frames))], frames
 
 
-def leaf_mask(rgb, top: float = 0.6):
-    """Green paper in the upper part of a frame: a leaf strip in the sky (the sky is blue, the clouds white)."""
+def hsv(x):
+    """Hue (degrees), saturation and value of RGB values from 0 to 1."""
     import numpy as np
-    x = rgb.astype(np.float32) / 255
     r, g, b = x[..., 0], x[..., 1], x[..., 2]
     mx, mn = x.max(-1), x.min(-1)
     d = mx - mn + 1e-6
     hue = np.where(mx == r, ((g - b) / d) % 6, np.where(mx == g, (b - r) / d + 2, (r - g) / d + 4)) * 60
-    m = (hue > 55) & (hue < 160) & (d / (mx + 1e-6) > 0.15) & (mx > 0.25)
-    m[int(m.shape[0] * top):] = False
-    return m
+    return hue, d / (mx + 1e-6), mx
 
 
-def biggest_parts(m, k: int):
+def picture_pixels(path: Path, width: int = 400):
+    """A picture's pixels as RGBA values from 0 to 1, scaled to `width` pixels wide."""
+    import numpy as np
+    if not path.is_file():
+        fail(f"no picture at {path}")
+    r = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height",
+                        "-of", "csv=p=0", str(path)], capture_output=True, text=True, check=True)
+    w, h = (int(x) for x in r.stdout.strip().split(",")[:2])
+    height = max(2, int(round(h * width / w)))
+    raw = subprocess.run(["ffmpeg", "-v", "error", "-i", str(path), "-vf", f"scale={width}:{height}", "-frames:v", "1",
+                          "-f", "rawvideo", "-pix_fmt", "rgba", "-"], capture_output=True, check=True).stdout
+    return np.frombuffer(raw, np.uint8).reshape(height, width, 4).astype(np.float32) / 255
+
+
+def carrier_settings(cfg: dict) -> dict:
+    """"title_carrier", checked: "picture" (the blank carrier's own file) and, by hand, "hue" [from, to] in degrees
+    (from > to wraps round red), "saturation" and "value" (the least, 0 to 1) and "area" [left, top, right, bottom]."""
+    tc = cfg.get("title_carrier") or {}
+    if not isinstance(tc, dict):
+        fail('"title_carrier" is {"picture": "<the blank carrier>.png"}; "hue", "saturation", "value" and "area" '
+             "may be set by hand")
+    unknown = set(tc) - {"picture", "hue", "saturation", "value", "area", "note"}
+    if unknown:
+        fail(f'"title_carrier" has {", ".join(sorted(unknown))}: it takes picture, hue, saturation, value, area and note')
+    if tc.get("picture") is not None and not isinstance(tc["picture"], str):
+        fail('"title_carrier.picture" is the path of the blank carrier picture, like "titles/bark-blank.png"')
+    def num(v) -> bool:
+        return isinstance(v, (int, float)) and not isinstance(v, bool)
+    if "hue" in tc and not (isinstance(tc["hue"], list) and len(tc["hue"]) == 2
+                            and all(num(v) and 0 <= v <= 360 for v in tc["hue"]) and tc["hue"][0] != tc["hue"][1]):
+        fail('"title_carrier.hue" is [from, to] in degrees (0-360), like [55, 160] for greens; [330, 20] wraps round red')
+    for key in ("saturation", "value"):
+        if key in tc and not (num(tc[key]) and 0 <= tc[key] < 1):
+            fail(f'"title_carrier.{key}" is the least {key} the carrier has, from 0 to 1, like 0.15')
+    if "area" in tc:
+        a = tc["area"]
+        if not (isinstance(a, list) and len(a) == 4 and all(num(v) and 0 <= v <= 1 for v in a)
+                and a[0] < a[2] and a[1] < a[3]):
+            fail('"title_carrier.area" is where the titles sit: [left, top, right, bottom] as parts of the frame, '
+                 "like [0, 0, 1, 0.6] for the upper 60%")
+    return tc
+
+
+def carrier_picture(cfg: dict, base: Path) -> str | None:
+    """The blank carrier's own picture: "title_carrier.picture", or else the first "carrier" asset whose file is there."""
+    tc = carrier_settings(cfg)
+    if tc.get("picture"):
+        return tc["picture"]
+    return next((a["file"] for a in asset_list(cfg) if a["kind"] == "carrier" and a.get("file")
+                 and (base / a["file"]).is_file()), None)
+
+
+def carrier_model(cfg: dict, base: Path) -> dict:
+    """What the title carrier looks like in the clip: its hues, its least saturation and brightness, where to look,
+    and an ink that reads on it. Read from its blank picture ("title_carrier.picture", or else the first "carrier"
+    asset with a file), with any number set by hand winning; a green leaf in the upper part when there is neither."""
+    import numpy as np
+    tc = carrier_settings(cfg)
+    pic = carrier_picture(cfg, base)
+    by_hand = all(k in tc for k in ("hue", "saturation", "value"))  # the picture then gives only the ink
+    model = {**DEFAULT_CARRIER, "ink": None, "from": "the default, a green leaf"}
+    if pic:
+        px = picture_pixels(base / pic)
+        rgb = px[..., :3]
+        keep = px[..., 3] > 0.8
+        if keep.mean() > 0.97:  # no transparency: everything that differs from the corners' colour
+            corners = np.concatenate([c.reshape(-1, 3) for c in (rgb[:8, :8], rgb[:8, -8:], rgb[-8:, :8], rgb[-8:, -8:])])
+            ch, cs, cv = hsv(np.median(corners, 0))
+            if cs > 0.15 and cv > 0.25:  # coloured corners: the carrier fills the picture
+                keep = np.ones(keep.shape, bool)
+            else:
+                keep = np.linalg.norm(rgb - np.median(corners, 0), axis=-1) > 0.15
+        if keep.sum() < 200:
+            if not by_hand:
+                fail(f"{pic}: no carrier found in the picture (make it on a transparent background)")
+            keep[...] = True  # only the ink is read from it
+        luma = float((rgb[keep] @ np.array([0.2126, 0.7152, 0.0722], np.float32)).mean())
+        model.update(ink="#222222" if luma > 0.45 else "#F4EEDF", **{"from": pic})
+        hue, sat, val = (v[keep] for v in hsv(rgb))
+        coloured = (sat > 0.15) & (val > 0.25)
+        if not by_hand and coloured.mean() < 0.5:
+            fail(f"{pic} is mostly pale or grey, so its colour cannot be told from clouds or a pale sky in the clip: "
+                 'give the carrier a clear colour, or set "hue", "saturation" and "value" in "title_carrier" by hand')
+        if not by_hand:
+            # its main colour: the fullest 10-degree band of hue, widened towards the fuller neighbour while that
+            # holds 3% or more (a thin vein or border of another colour stays out, so the band stays off the sky
+            # and the ground), at most 130 degrees
+            hist = np.histogram(hue[coloured], bins=36, range=(0, 360))[0] / coloured.sum()
+            lo = hi = int(np.argmax(hist))
+            while hi - lo < 12:
+                left, right = hist[(lo - 1) % 36], hist[(hi + 1) % 36]
+                if max(left, right) < 0.03:
+                    break
+                if left >= right:
+                    lo -= 1
+                else:
+                    hi += 1
+            model.update(hue=[float((lo * 10 - 10) % 360), float((hi * 10 + 20) % 360)],
+                         saturation=round(max(0.08, 0.6 * float(np.percentile(sat[coloured], 10))), 3),
+                         value=round(max(0.12, 0.6 * float(np.percentile(val[coloured], 10))), 3))
+    for key in ("hue", "saturation", "value", "area"):
+        if key in tc:
+            model[key] = tc[key]
+            model["from"] += f", {key} set by hand"
+    return model
+
+
+def carrier_mask(rgb, model: dict):
+    """The carrier's colour inside its area of a frame (the sky behind it must be another colour)."""
+    import numpy as np
+    hue, sat, val = hsv(rgb.astype(np.float32) / 255)
+    lo, hi = model["hue"]
+    if hi - lo >= 360:  # [0, 360]: every hue
+        inside = np.ones(hue.shape, bool)
+    else:
+        inside = ((hue > lo) & (hue < hi)) if lo <= hi else ((hue > lo) | (hue < hi))
+    m = inside & (sat > model["saturation"]) & (val > model["value"])
+    h, w = m.shape
+    x0, y0, x1, y1 = model["area"]
+    keep = np.zeros_like(m)
+    keep[int(y0 * h): int(y1 * h), int(x0 * w): int(x1 * w)] = True
+    return m & keep
+
+
+def biggest_parts(m, k: int, area=None):
     """The k biggest connected parts of a mask, biggest first. Thin gaps (letters on an old strip) are closed first;
     then thin things touching a strip (grass blades, small twirling leaves) are cut off by shrinking the shapes by
     3 pixels, and each part is grown back by as much."""
@@ -1100,23 +1241,36 @@ def biggest_parts(m, k: int):
     big = shrink(filled, 3)
     h, w = m.shape
     lab = np.zeros(m.shape, np.int32)
-    sizes = []
+    sizes, spans = [], []
     for y0, x0 in zip(*np.nonzero(big)):
         if lab[y0, x0]:
             continue
         sizes.append(0)
         lab[y0, x0] = len(sizes)
         stack = [(y0, x0)]
+        xa = xb = x0
         while stack:
             y, x = stack.pop()
             sizes[-1] += 1
+            xa, xb = min(xa, x), max(xb, x)
             for yy, xx in ((y + 1, x), (y - 1, x), (y, x + 1), (y, x - 1)):
                 if 0 <= yy < h and 0 <= xx < w and big[yy, xx] and not lab[yy, xx]:
                     lab[yy, xx] = len(sizes)
                     stack.append((yy, xx))
-    order = sorted(range(len(sizes)), key=lambda i: -sizes[i])[:k]
-    parts = [grow(lab == i + 1, 3) & filled for i in order]
-    return [(p, p.sum() / m.size) for p in parts]
+        spans.append((xa, xb))
+    out = []
+    ax0, ax1 = (int(area[0] * w), int(area[2] * w)) if area else (0, w)
+    for i in sorted(range(len(sizes)), key=lambda i: -sizes[i]):
+        if spans[i][0] <= ax0 + 3 and spans[i][1] >= ax1 - 4 and spans[i][1] - spans[i][0] + 1 >= 0.92 * (ax1 - ax0):
+            continue  # a band right across the searched area is ground, grass or sky of that colour, never a title
+        p = grow(lab == i + 1, 3) & filled
+        ys = np.nonzero(p.any(1))[0]
+        if area and ((area[3] < 1 and ys.max() >= int(area[3] * h) - 2) or (area[1] > 0 and ys.min() <= int(area[1] * h) + 1)):
+            continue  # cut by the edge of the area searched: the ground below it, not a title lying inside it
+        out.append((p, p.sum() / m.size))
+        if len(out) == k:
+            break
+    return out
 
 
 def split_bands(sel, n: int) -> list:
@@ -1168,13 +1322,13 @@ def part_box(sel) -> tuple[float, float, float, float, float]:
     return cc[0] / w, cc[1] / h, (u1 - u0) / w, (q1 - q0) / h, ang
 
 
-def find_still(video: Path, t0: float, t1: float, strips: int):
-    """When and where a blank leaf strip (or a title of several strips) lies still between t0 and t1."""
+def find_still(video: Path, t0: float, t1: float, strips: int, model: dict):
+    """When and where a blank title carrier (or a title of several strips) lies still between t0 and t1."""
     import numpy as np
     times, frames = video_frames(video, t0, t1)
     seen = []
     for f in frames:
-        parts = biggest_parts(leaf_mask(f), strips)
+        parts = biggest_parts(carrier_mask(f, model), strips, model["area"])
         if strips > 1 and parts and (len(parts) < strips or parts[1][1] < 0.35 * parts[0][1]):
             _, _, bw, bh, _ = part_box(parts[0][0])
             fh, fw = f.shape[:2]
@@ -1216,15 +1370,20 @@ def cmd_titles(settings_path: str, write: bool) -> None:
              'still, from the beats) and "strips" (2 for a title of two strips), then run titles again')
     clip = base / cfg["clip"]
     length = duration(clip)
+    model = carrier_model(cfg, base)
+    lo, hi = model["hue"]
+    x0, y0, x1, y1 = model["area"]
+    print(f"looking for the carrier ({model['from']}): hue {lo:g}-{hi:g} degrees, saturation over {model['saturation']:g}, "
+          f"brightness over {model['value']:g}, in the frame's {x0:g}-{x1:g} across and {y0:g}-{y1:g} down")
     for i, (t, raw) in enumerate(zip(titles, cfg["titles"])):
         t0, t1 = max(0.0, t["in"] - 1.5), min(length, t["out"] + 1.0)
         if t1 - t0 < 0.5:
             print(f"title {i + 1}: its seconds ({t['in']}-{t['out']}) are past the {length:.2f} s clip's end")
             continue
-        found = find_still(clip, t0, t1, t["strips"])
+        found = find_still(clip, t0, t1, t["strips"], model)
         if not found:
-            print(f"title {i + 1}: no still leaf strip found between {t0:.1f} and {t1:.1f} s (look at a sheet; set "
-                  '"box" and "angle" by hand if the strip is there)')
+            print(f"title {i + 1}: no still title carrier found between {t0:.1f} and {t1:.1f} s (look at a sheet; when "
+                  'the carrier is there, its colour or place differs: set "title_carrier", or "box" and "angle" by hand)')
             continue
         a, b, boxes, angles = found
         new_in = round(a + 0.15, 2)
@@ -1240,6 +1399,304 @@ def cmd_titles(settings_path: str, write: bool) -> None:
         print('Add --write to save these in "titles"; then look at preview\'s sheet.')
 
 
+# ---- One music track for a series, each reel on its own part ----
+
+def reel_length(cfg: dict, base: Path) -> float | None:
+    """The reel's length: its clip's, or "clip_seconds" while there is no clip yet (or the clip cannot be read)."""
+    if isinstance(cfg.get("clip"), str) and (base / cfg["clip"]).is_file():
+        try:
+            return duration(base / cfg["clip"])
+        except (subprocess.CalledProcessError, ValueError):
+            pass  # a clip still downloading, say: fall back to clip_seconds
+    cs = cfg.get("clip_seconds")
+    return float(cs) if isinstance(cs, (int, float)) and not isinstance(cs, bool) and cs > 0 else None
+
+
+def video_keys(cfg: dict, base: Path, path: Path) -> set:
+    """Which video a settings file is: its "video" name and its clip. Two files are one video (its rounds and
+    languages, sharing one part of the music) when either matches."""
+    keys = set()
+    if cfg.get("video"):
+        keys.add("video:" + str(cfg["video"]).strip().lower())
+    if isinstance(cfg.get("clip"), str):
+        keys.add("clip:" + os.path.normcase(str((base / cfg["clip"]).resolve())))
+    return keys or {"file:" + os.path.normcase(str(path.resolve()))}
+
+
+def music_others(settings_path: str, cfg: dict, base: Path, folders: list[str]) -> tuple[Path, list, list]:
+    """The parts of this reel's music track that other videos use: (start, end, settings file) from every settings file
+    in this file's folder and in the folders given; and this video's other files whose part starts elsewhere."""
+    tune = (base / cfg["music"]).resolve()
+    me = Path(settings_path).resolve()
+    mine = video_keys(cfg, base, me)
+    start = cfg.get("music_start", 0.0)
+    out, same, seen = [], [], {me}
+    for folder in [me.parent] + [Path(f).resolve() for f in folders]:
+        if not folder.is_dir():
+            fail(f"no folder at {folder}")
+        for f in sorted(folder.glob("*.json")):
+            if f in seen:
+                continue
+            seen.add(f)
+            try:
+                other = json.loads(f.read_text(encoding="utf-8-sig"))
+            except (ValueError, UnicodeDecodeError, OSError):
+                continue
+            if not isinstance(other, dict) or not isinstance(other.get("music"), str):
+                continue
+            if os.path.normcase(str((f.parent / other["music"]).resolve())) != os.path.normcase(str(tune)):
+                continue
+            s = other.get("music_start", 0.0)
+            if video_keys(other, f.parent, f) & mine:
+                if s != start:
+                    same.append(f.name)
+                continue
+            if not isinstance(s, (int, float)) or isinstance(s, bool):
+                print(f'note: {f.name} uses this track, but its "music_start" is not a number of seconds')
+                continue
+            n = reel_length(other, f.parent)
+            if not n:
+                print(f"note: {f.name} uses this track, but its part is not known (no clip_seconds, no clip it can read)")
+                continue
+            out.append((float(s), float(s) + n, f.name))
+    return tune, out, same
+
+
+def music_clash(settings_path: str, cfg: dict, base: Path) -> None:
+    """A note when this reel's part of the music is also another video's, or its rounds and languages differ."""
+    d = reel_length(cfg, base)
+    if not cfg.get("music") or not d:
+        return
+    _, others, same = music_others(settings_path, cfg, base, [])
+    start = float(cfg.get("music_start", 0.0))
+    clash = sorted({n for s, e, n in others if s < start + d - 0.05 and start < e - 0.05})
+    if clash:
+        print(f"note: this reel's music part ({start:.2f}-{start + d:.2f} s) is also in {', '.join(clash)}; a series "
+              "gives each video its own part of the one track (reel.py music)")
+    if same:
+        print(f"note: {', '.join(same)} belong to this video but start its music elsewhere; give them music_start "
+              f"{start:g} too")
+
+
+def cmd_music(settings_path: str, write: bool, folders: list[str]) -> None:
+    """One music track for a series, each reel on its own part: the parts other videos use, and the free ones."""
+    import numpy as np
+    cfg, base = load_settings(settings_path)
+    if not isinstance(cfg.get("music"), str):
+        fail('the settings have no "music": name the series\' one music track')
+    m0 = cfg.get("music_start", 0.0)
+    if not isinstance(m0, (int, float)) or isinstance(m0, bool) or m0 < 0:
+        fail('"music_start" is a number of seconds, 0 or more')
+    d = reel_length(cfg, base)
+    if not d:
+        fail('this reel\'s length is not known yet: set "clip_seconds" (space sets it), or "clip" once the clip exists')
+    tune, others, same = music_others(settings_path, cfg, base, folders)
+    total = duration(tune)
+    start = float(cfg.get("music_start", 0.0))
+    print(f"music: {tune.name}, {total:.1f} s long; this reel needs {d:.1f} s")
+    groups: dict = {}
+    for s, e, name in others:
+        groups.setdefault((round(s, 2), round(e, 2)), []).append(name)
+    print("parts other videos use:" if groups else "no other video uses this track yet")
+    for (s, e), names in sorted(groups.items()):
+        print(f"  {s:6.2f} - {e:6.2f} s   {', '.join(names)}")
+    smooth = np.convolve(envelope(tune), np.ones(30) / 30, "same")  # loudness over 0.3 s, every 10 ms
+
+    def free_parts(windows: list) -> list[float]:
+        """Parts of d seconds back to back in the stretches no window covers, each starting at the quietest moment
+        of its first 2 s."""
+        free, t = [], 0.0
+        inside = ((min(total, max(0.0, s)), min(total, max(0.0, e))) for s, e in windows)
+        for s, e in sorted((s, e) for s, e in inside if s < e):  # a part past the track's end takes nothing in it
+            if s > t:
+                free.append((t, s))
+            t = max(t, e)
+        if t < total:
+            free.append((t, total))
+        parts = []
+        for a, b in free:
+            t = a
+            while t + d <= b + 1e-6:
+                lo, hi = int(math.ceil(t * 100 - 1e-6)), min(int(min(t + 2.0, b - d) * 100), len(smooth) - 1)
+                t = (lo + int(np.argmin(smooth[lo: hi + 1]))) / 100 if hi > lo else t
+                parts.append(round(t, 2))
+                t += d
+        return parts
+
+    clash = sorted({n for s, e, n in others if s < start + d - 0.05 and start < e - 0.05})
+    past = start + d > total + 0.05
+    print(f"this reel: {start:.2f} - {start + d:.2f} s, " + (f"shared with {', '.join(clash)}" if clash else
+                                                            "a part of its own")
+          + (f"; it runs past the track's end ({total:.1f} s), so the music would loop" if past else ""))
+    windows = [(s, e) for s, e, _ in others]
+    parts = free_parts(windows)  # for this reel to move to
+    shown = parts if clash or past else free_parts(windows + [(start, start + d)])  # left for the next reels
+    print(f"free parts of {d:.1f} s{'' if clash or past else ' besides its own'}: "
+          + (", ".join(f"{p:.2f}-{p + d:.2f}" for p in shown) if shown else "none left"))
+    if write:
+        if not clash and not past:
+            print("this reel already has a part of its own: nothing changed")
+        elif parts:
+            cfg["music_start"] = start = parts[0]
+            save_settings(settings_path, cfg)
+            print(f"music_start is now {parts[0]}: listen to that part in preview before the finals")
+        else:
+            fail("no free part is long enough: reuse the part of an older video, or make a longer track")
+    elif clash or past:
+        print("Add --write to move this reel to the first free part, or set music_start to any free part's start.")
+    if cfg.get("music_start", 0.0) != m0:  # moved: this video's other files still start at the old part
+        _, _, same = music_others(settings_path, cfg, base, folders)
+    if same:
+        print(f"note: {', '.join(same)} belong to this video; give them music_start {start:g} too, so its rounds "
+              "and languages share one part")
+
+
+# ---- The script's assets and the series' kit ----
+
+def asset_list(cfg: dict) -> list[dict]:
+    """The pictures the reel needs, from its script: each has "id" and "kind" (plate, character, icon, carrier, prop,
+    ...), and may have "line" (the subtitle line it comes in on, from 1), "words" (the words it comes in on), "file",
+    "element" and "note"; any other key fills the blank of the same name (<key>) in the kit's card for its kind."""
+    items = cfg.get("assets") or []
+    if not isinstance(items, list):
+        fail('"assets" is a list with one entry per picture the reel needs')
+    ids = set()
+    for i, a in enumerate(items):
+        if not isinstance(a, dict) or not all(isinstance(a.get(k), str) and a[k].strip() for k in ("id", "kind")):
+            fail(f'asset {i + 1} needs "id" (its own name) and "kind" (plate, character, icon, carrier, ...)')
+        if a["id"] in ids:
+            fail(f'two assets are called "{a["id"]}": give each its own id')
+        ids.add(a["id"])
+        if "line" in a and not (isinstance(a["line"], int) and not isinstance(a["line"], bool) and a["line"] >= 1):
+            fail(f'asset "{a["id"]}": "line" is the subtitle line it comes in on, counted from 1')
+        for key, v in a.items():
+            if key != "line" and not isinstance(v, str):
+                fail(f'asset "{a["id"]}": "{key}" is text')
+    return items
+
+
+def load_kit(cfg: dict, base: Path) -> tuple[dict, Path]:
+    """The series' kit: per kind of asset, the locked "card" (the prompt, with <key> blanks the asset fills), its
+    "settings", its Style "element", "refs" (approved pictures of that kind, uploaded as style references) and how to
+    "save" a new one. A path to a kit file shared by every reel of the series, or the kit itself."""
+    kit, kbase = cfg.get("kit") or {}, base
+    if isinstance(kit, str):
+        p = (base / kit).resolve()
+        if not p.is_file():
+            fail(f"no kit file at {p}")
+        try:
+            kit, kbase = json.loads(p.read_text(encoding="utf-8-sig")), p.parent
+        except ValueError as e:
+            fail(f"the kit file {p} is not valid JSON: {e}")
+    if not isinstance(kit, dict):
+        fail('"kit" is the path of the series\' kit file, or the kit: one entry per kind of asset')
+    for kind, k in kit.items():
+        if kind in ("name", "note"):
+            continue
+        card = k.get("card") if isinstance(k, dict) else None
+        if not (isinstance(card, str) and card.strip()) and not (
+                isinstance(card, list) and card and all(isinstance(x, str) for x in card)):
+            fail(f'the kit\'s "{kind}" needs "card": its prompt as text, or a list of lines, with <key> blanks')
+        unknown = set(k) - {"card", "settings", "element", "refs", "save", "note"}
+        if unknown:
+            fail(f'the kit\'s "{kind}" has {", ".join(sorted(unknown))}: it takes card, settings, element, refs, save '
+                 "and note")
+        if not isinstance(k.get("refs", []), list) or not all(isinstance(r, str) for r in k.get("refs", [])):
+            fail(f'the kit\'s "{kind}.refs" is a list of picture paths')
+        for key in ("settings", "element", "save", "note"):
+            if key in k and not isinstance(k[key], str):
+                fail(f'the kit\'s "{kind}.{key}" is text')
+    return kit, kbase
+
+
+def fill_card(card, asset: dict) -> tuple[str, list[str]]:
+    """A kit card with an asset's own words in its <key> blanks; the blanks left over are named."""
+    text = "\n".join(card) if isinstance(card, list) else card
+    left = []
+
+    def put(m):
+        key = m.group(1).strip()
+        if key in asset and str(asset[key]).strip():
+            return str(asset[key])
+        left.append(m.group(0))
+        return m.group(0)
+    return re.sub(r"<([^<>\n]{1,60})>", put, text), left
+
+
+def cmd_assets(settings_path: str) -> None:
+    """Every picture the reel's script asks for: ready (its file is there), or to make. Each one to make gets its
+    prompt from the series' kit, so whoever makes it keeps the series' look; all of it goes in a sheet to hand over."""
+    cfg, base = load_settings(settings_path)
+    if not re.fullmatch(r"[A-Za-z0-9._ -]+", str(cfg.get("name", ""))):
+        fail('the settings need a "name" of letters, digits, spaces, dots, dashes and underscores')
+    items = asset_list(cfg)
+    if not items:
+        fail('the settings have no "assets": list every picture the script needs (REELS.md, step 1)')
+    kit, kbase = load_kit(cfg, base)
+    rows, todo, uploads = [], [], []
+    for a in items:
+        f = a.get("file")
+        if f and (base / f).is_file():
+            state = "ready"
+            uploads.append(str((base / f).resolve()))
+        elif a.get("element"):
+            state = "ready (Element only: keep its file too)"
+        else:
+            state = "TO MAKE"
+            todo.append(a)
+        when = (f"line {a['line']}" if a.get("line") else "") + (f' on "{a["words"]}"' if a.get("words") else "")
+        rows.append((a["id"], a["kind"], when, state, a.get("element", ""), f or ""))
+    print(f"{len(items)} assets: {len(items) - len(todo)} ready, {len(todo)} to make")
+    for r in rows:
+        print(f"  {r[3][:9]:9}  {r[1]:10} {r[0]:18} {r[2]}")
+    md = [f"# {cfg['name']}: the assets", "",
+          f"Made by `reel.py assets` from `{Path(settings_path).name}`: {len(items) - len(todo)} ready, {len(todo)} to "
+          "make. Every new one uses the series' kit (its card, its Style Element and its approved pictures), so it "
+          "matches the ones made before, whoever makes it.", "",
+          "| Asset | Kind | Comes in | State | Element | File |", "|---|---|---|---|---|---|"]
+    md += [f"| {r[0]} | {r[1]} | {r[2]} | {r[3]} | {r[4]} | {r[5]} |" for r in rows]
+    if todo:
+        md += ["", "## To make", ""]
+    for a in todo:
+        k = kit.get(a["kind"])
+        when = (f", line {a['line']}" if a.get("line") else "") + (f' on "{a["words"]}"' if a.get("words") else "")
+        md += [f"### {a['id']} ({a['kind']}{when})", ""]
+        if a.get("note"):
+            md += [a["note"], ""]
+        if not isinstance(k, dict):
+            msg = (f'no "{a["kind"]}" in the kit: write its prompt with the skill (IMAGE.md), and once it is approved '
+                   f'add a "{a["kind"]}" entry to the kit, so the next one matches')
+            md += [msg, ""]
+            print(f"  {a['id']}: {msg}")
+            continue
+        prompt, left = fill_card(k["card"], a)
+        refs = [str((kbase / r).resolve()) for r in k.get("refs", [])]
+        for r in refs:
+            if not Path(r).is_file():
+                print(f"  note: the kit's {a['kind']} picture {r} is not there")
+        md += [f"- **Settings:** {k.get('settings', 'see the skill')}"]
+        if k.get("element") or refs:
+            md += ["- **Style:** " + (f"type @ and pick `{k['element']}`" if k.get("element") else "")
+                   + ("; " if k.get("element") and refs else "")
+                   + ("upload as style references (their look only, never their subject): "
+                      + ", ".join(f"`{r}`" for r in refs) if refs else "")]
+        if a.get("file") or k.get("save"):
+            md += ["- **Save as:** " + ", ".join(x for x in (f"`{a['file']}`" if a.get("file") else "",
+                                                               k.get("save", "")) if x)]
+        md += ["", "```", prompt, "```", ""]
+        if left:
+            md += [f"Still to fill by hand: {', '.join(left)}", ""]
+            print(f"  {a['id']}: blanks the asset does not fill: {', '.join(left)}")
+    if uploads:
+        md += ["## For the Seedance card", "", "Upload each ready file once (`dreamina-canvas resource upload --file "
+               "<file>`) and name it in the prompt where it is meant:", ""] + [f"- `{u}`" for u in uploads]
+    out = out_dir(cfg, base)
+    out.mkdir(parents=True, exist_ok=True)
+    sheet = out / f"{cfg['name']}-assets.md"
+    sheet.write_text("\n".join(md) + "\n", encoding="utf-8")
+    print("wrote", sheet.resolve())
+
+
 def main() -> None:
     for stream in (sys.stdout, sys.stderr):  # a Windows console is not UTF-8: subtitle text in any script must print
         try:
@@ -1251,10 +1708,10 @@ def main() -> None:
     if len(argv) < 2:
         sys.exit(__doc__)
     cmd, arg, rest = argv[0], argv[1], argv[2:]
-    if write and cmd not in ("find", "titles"):
-        fail("--write belongs to find and titles only")
+    if write and cmd not in ("find", "titles", "music"):
+        fail("--write belongs to find, titles and music only")
     most = {"pauses": 0, "space": 1, "beats": 0, "preview": 1, "voice": 0, "place": 0, "srt": 0, "sheet": 1, "find": 0,
-            "sync": 0, "titles": 0}
+            "sync": 0, "titles": 0, "assets": 0}
     if cmd in most and len(rest) > most[cmd]:
         fail(f"{cmd} does not take {' '.join(rest)}" + (" (one language at a time)" if cmd == "preview" else ""))
     if cmd == "pauses":
@@ -1283,6 +1740,10 @@ def main() -> None:
         cmd_sync(arg)
     elif cmd == "titles":
         cmd_titles(arg, write)
+    elif cmd == "music":
+        cmd_music(arg, write, rest)
+    elif cmd == "assets":
+        cmd_assets(arg)
     elif cmd == "dub":
         pos, opts, i = [], {}, 0
         while i < len(rest):
