@@ -151,6 +151,8 @@ Read on a paid "Advanced" account's screen, every model and mode opened without 
     - The generate page shows no Download button on an audio card.
     - Dreamina keeps an SRT of every take, with line start and end times. Those times are the beat times for a video timed to the voice.
   - **Custom voices** made with Create voice appear under My voices (and Favorites if starred) on the web. They are not in the CLI's `voice list`.
+  - **Seedance 2.5's clips are 24 fps** (505 frames in 21.06 s), stored on a 60 fps grid, so ffprobe shows `r_frame_rate=60/1`, an `avg_frame_rate` of about 24, and frames 50 and 33 ms apart. Deliver at an even 24 (`fps=24`), not 30 or 60.
+  - **A finished local video goes onto a canvas** as its own card: `resource upload --file <mp4>`, then `node create video --import-kind local_upload --resource-id <id> --title "<name>"`. It costs nothing, and the card's Download gives the file back on any device.
   - **A Generate press on a fresh CLI video card went through** on the canvas with Unlimited on (Seedance 2.5, 720P, 21 s: 0 credits, list 609 with eleven references). The "Unusual activity" refusal of 29.11 is not every time.
 
 ## Where these facts change the instructions
